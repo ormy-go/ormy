@@ -1,4 +1,4 @@
-package gorm
+package ormy
 
 import (
 	"context"
@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"gorm.io/gorm/internal/stmt_store"
+	"github.com/ormy-go/ormy/internal/stmt_store"
 )
 
 type PreparedStmtDB struct {

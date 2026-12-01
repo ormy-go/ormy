@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
-	"gorm.io/gorm"
-	. "gorm.io/gorm/utils/tests"
+	"github.com/ormy-go/ormy"
+	. "github.com/ormy-go/ormy/utils/tests"
 )
 
 func TestCustomizeColumn(t *testing.T) {
@@ -60,7 +60,7 @@ func TestCustomColumnAndIgnoredFieldClash(t *testing.T) {
 
 func TestCustomizeField(t *testing.T) {
 	type CustomizeFieldStruct struct {
-		gorm.Model
+		ormy.Model
 		Name                    string
 		FieldAllowCreate        string `gorm:"<-:create"`
 		FieldAllowUpdate        string `gorm:"<-:update"`

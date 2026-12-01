@@ -3,11 +3,11 @@ package callbacks
 import (
 	"reflect"
 
-	"gorm.io/gorm"
+	"github.com/ormy-go/ormy"
 )
 
-func callMethod(db *gorm.DB, fc func(value interface{}, tx *gorm.DB) bool) {
-	tx := db.Session(&gorm.Session{NewDB: true})
+func callMethod(db *ormy.DB, fc func(value interface{}, tx *ormy.DB) bool) {
+	tx := db.Session(&ormy.Session{NewDB: true})
 	if called := fc(db.Statement.ReflectValue.Interface(), tx); !called {
 		switch db.Statement.ReflectValue.Kind() {
 		case reflect.Slice, reflect.Array:
@@ -16,7 +16,7 @@ func callMethod(db *gorm.DB, fc func(value interface{}, tx *gorm.DB) bool) {
 				if value := reflect.Indirect(db.Statement.ReflectValue.Index(i)); value.CanAddr() {
 					fc(value.Addr().Interface(), tx)
 				} else {
-					db.AddError(gorm.ErrInvalidValue)
+					db.AddError(ormy.ErrInvalidValue)
 					return
 				}
 				db.Statement.CurDestIndex++
@@ -25,7 +25,7 @@ func callMethod(db *gorm.DB, fc func(value interface{}, tx *gorm.DB) bool) {
 			if db.Statement.ReflectValue.CanAddr() {
 				fc(db.Statement.ReflectValue.Addr().Interface(), tx)
 			} else {
-				db.AddError(gorm.ErrInvalidValue)
+				db.AddError(ormy.ErrInvalidValue)
 			}
 		}
 	}

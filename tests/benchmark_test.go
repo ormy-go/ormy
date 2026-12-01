@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	. "gorm.io/gorm/utils/tests"
+	. "github.com/ormy-go/ormy/utils/tests"
 )
 
 func BenchmarkCreate(b *testing.B) {

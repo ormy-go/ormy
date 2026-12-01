@@ -25,7 +25,7 @@ func sourceDir(file string) string {
 	dir = filepath.Dir(dir)
 
 	s := filepath.Dir(dir)
-	if filepath.Base(s) != "gorm.io" {
+	if filepath.Base(s) != "ormy-go" {
 		s = dir
 	}
 	return filepath.ToSlash(s) + "/"

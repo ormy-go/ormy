@@ -13,17 +13,17 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"gorm.io/driver/mysql"
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
-	. "gorm.io/gorm/utils/tests"
+	"github.com/ormy-go/mysql"
+	"github.com/ormy-go/ormy"
+	"github.com/ormy-go/ormy/clause"
+	. "github.com/ormy-go/ormy/utils/tests"
 )
 
 func TestGenericsCreate(t *testing.T) {
 	ctx := context.Background()
 
 	user := User{Name: "TestGenericsCreate", Age: 18}
-	err := gorm.G[User](DB).Create(ctx, &user)
+	err := ormy.G[User](DB).Create(ctx, &user)
 	if err != nil {
 		t.Fatalf("Create failed: %v", err)
 	}
@@ -31,25 +31,25 @@ func TestGenericsCreate(t *testing.T) {
 		t.Fatalf("no primary key found for %v", user)
 	}
 
-	if u, err := gorm.G[User](DB).Where("name = ?", user.Name).First(ctx); err != nil {
+	if u, err := ormy.G[User](DB).Where("name = ?", user.Name).First(ctx); err != nil {
 		t.Fatalf("failed to find user, got error: %v", err)
 	} else if u.Name != user.Name || u.ID != user.ID {
 		t.Errorf("found invalid user, got %v, expect %v", u, user)
 	}
 
-	if u, err := gorm.G[User](DB).Where("name = ?", user.Name).Take(ctx); err != nil {
+	if u, err := ormy.G[User](DB).Where("name = ?", user.Name).Take(ctx); err != nil {
 		t.Fatalf("failed to find user, got error: %v", err)
 	} else if u.Name != user.Name || u.ID != user.ID {
 		t.Errorf("found invalid user, got %v, expect %v", u, user)
 	}
 
-	if u, err := gorm.G[User](DB).Select("name").Where("name = ?", user.Name).First(ctx); err != nil {
+	if u, err := ormy.G[User](DB).Select("name").Where("name = ?", user.Name).First(ctx); err != nil {
 		t.Fatalf("failed to find user, got error: %v", err)
 	} else if u.Name != user.Name || u.Age != 0 {
 		t.Errorf("found invalid user, got %v, expect %v", u, user)
 	}
 
-	if u, err := gorm.G[User](DB).Omit("name").Where("name = ?", user.Name).First(ctx); err != nil {
+	if u, err := ormy.G[User](DB).Omit("name").Where("name = ?", user.Name).First(ctx); err != nil {
 		t.Fatalf("failed to find user, got error: %v", err)
 	} else if u.Name != "" || u.Age != user.Age {
 		t.Errorf("found invalid user, got %v, expect %v", u, user)
@@ -59,19 +59,19 @@ func TestGenericsCreate(t *testing.T) {
 		ID   int
 		Name string
 	}{}
-	if err := gorm.G[User](DB).Where("name = ?", user.Name).Scan(ctx, &result); err != nil {
+	if err := ormy.G[User](DB).Where("name = ?", user.Name).Scan(ctx, &result); err != nil {
 		t.Fatalf("failed to scan user, got error: %v", err)
 	} else if result.Name != user.Name || uint(result.ID) != user.ID {
 		t.Errorf("found invalid user, got %v, expect %v", result, user)
 	}
 
-	mapResult, err := gorm.G[map[string]interface{}](DB).Table("users").Where("name = ?", user.Name).MapColumns(map[string]string{"name": "user_name"}).Take(ctx)
+	mapResult, err := ormy.G[map[string]interface{}](DB).Table("users").Where("name = ?", user.Name).MapColumns(map[string]string{"name": "user_name"}).Take(ctx)
 	if v := mapResult["user_name"]; fmt.Sprint(v) != user.Name {
 		t.Errorf("failed to find map results, got %v, err %v", mapResult, err)
 	}
 
 	selectOnly := User{Name: "GenericsCreateSelectOnly", Age: 99}
-	if err := gorm.G[User](DB).Select("name").Create(ctx, &selectOnly); err != nil {
+	if err := ormy.G[User](DB).Select("name").Create(ctx, &selectOnly); err != nil {
 		t.Fatalf("failed to create with Select, got error: %v", err)
 	}
 
@@ -79,14 +79,14 @@ func TestGenericsCreate(t *testing.T) {
 		t.Fatalf("no primary key found for select-only user: %v", selectOnly)
 	}
 
-	if stored, err := gorm.G[User](DB).Where("id = ?", selectOnly.ID).First(ctx); err != nil {
+	if stored, err := ormy.G[User](DB).Where("id = ?", selectOnly.ID).First(ctx); err != nil {
 		t.Fatalf("failed to reload select-only user, got error: %v", err)
 	} else if stored.Name != selectOnly.Name || stored.Age != 0 {
 		t.Errorf("unexpected select-only user state, got %#v", stored)
 	}
 
 	omitAge := User{Name: "GenericsCreateOmitAge", Age: 88}
-	if err := gorm.G[User](DB).Omit("age").Create(ctx, &omitAge); err != nil {
+	if err := ormy.G[User](DB).Omit("age").Create(ctx, &omitAge); err != nil {
 		t.Fatalf("failed to create with Omit, got error: %v", err)
 	}
 
@@ -94,7 +94,7 @@ func TestGenericsCreate(t *testing.T) {
 		t.Fatalf("no primary key found for omit-age user: %v", omitAge)
 	}
 
-	if stored, err := gorm.G[User](DB).Where("id = ?", omitAge.ID).First(ctx); err != nil {
+	if stored, err := ormy.G[User](DB).Where("id = ?", omitAge.ID).First(ctx); err != nil {
 		t.Fatalf("failed to reload omit-age user, got error: %v", err)
 	} else if stored.Name != omitAge.Name || stored.Age != 0 {
 		t.Errorf("unexpected omit-age user state, got %#v", stored)
@@ -109,7 +109,7 @@ func TestGenericsCreateInBatches(t *testing.T) {
 	}
 	ctx := context.Background()
 
-	if err := gorm.G[User](DB).CreateInBatches(ctx, &batch, 2); err != nil {
+	if err := ormy.G[User](DB).CreateInBatches(ctx, &batch, 2); err != nil {
 		t.Fatalf("CreateInBatches failed: %v", err)
 	}
 
@@ -119,7 +119,7 @@ func TestGenericsCreateInBatches(t *testing.T) {
 		}
 	}
 
-	count, err := gorm.G[User](DB).Where("name like ?", "GenericsCreateInBatches%").Count(ctx, "*")
+	count, err := ormy.G[User](DB).Where("name like ?", "GenericsCreateInBatches%").Count(ctx, "*")
 	if err != nil {
 		t.Fatalf("Count failed: %v", err)
 	}
@@ -127,17 +127,17 @@ func TestGenericsCreateInBatches(t *testing.T) {
 		t.Errorf("expected 3 records, got %d", count)
 	}
 
-	found, err := gorm.G[User](DB).Raw("SELECT * FROM users WHERE name LIKE ?", "GenericsCreateInBatches%").Find(ctx)
+	found, err := ormy.G[User](DB).Raw("SELECT * FROM users WHERE name LIKE ?", "GenericsCreateInBatches%").Find(ctx)
 	if len(found) != len(batch) {
 		t.Errorf("expected %d from Raw Find, got %d", len(batch), len(found))
 	}
 
-	found, err = gorm.G[User](DB).Where("name like ?", "GenericsCreateInBatches%").Limit(2).Find(ctx)
+	found, err = ormy.G[User](DB).Where("name like ?", "GenericsCreateInBatches%").Limit(2).Find(ctx)
 	if len(found) != 2 {
 		t.Errorf("expected %d from Raw Find, got %d", 2, len(found))
 	}
 
-	found, err = gorm.G[User](DB).Where("name like ?", "GenericsCreateInBatches%").Offset(2).Limit(2).Find(ctx)
+	found, err = ormy.G[User](DB).Where("name like ?", "GenericsCreateInBatches%").Offset(2).Limit(2).Find(ctx)
 	if len(found) != 1 {
 		t.Errorf("expected %d from Raw Find, got %d", 1, len(found))
 	}
@@ -147,16 +147,16 @@ func TestGenericsExecAndUpdate(t *testing.T) {
 	ctx := context.Background()
 
 	name := "GenericsExec"
-	if err := gorm.G[User](DB).Exec(ctx, "INSERT INTO users(name) VALUES(?)", name); err != nil {
+	if err := ormy.G[User](DB).Exec(ctx, "INSERT INTO users(name) VALUES(?)", name); err != nil {
 		t.Fatalf("Exec insert failed: %v", err)
 	}
 
 	name2 := "GenericsExec2"
-	if err := gorm.G[User](DB).Exec(ctx, "INSERT INTO ?(name) VALUES(?)", clause.Table{Name: clause.CurrentTable}, name2); err != nil {
+	if err := ormy.G[User](DB).Exec(ctx, "INSERT INTO ?(name) VALUES(?)", clause.Table{Name: clause.CurrentTable}, name2); err != nil {
 		t.Fatalf("Exec insert failed: %v", err)
 	}
 
-	u, err := gorm.G[User](DB).Table("users as u").Where("u.name = ?", name).First(ctx)
+	u, err := ormy.G[User](DB).Table("users as u").Where("u.name = ?", name).First(ctx)
 	if err != nil {
 		t.Fatalf("failed to find user, got error: %v", err)
 	} else if u.Name != name || u.ID == 0 {
@@ -164,24 +164,24 @@ func TestGenericsExecAndUpdate(t *testing.T) {
 	}
 
 	name += "Update"
-	rows, err := gorm.G[User](DB).Where("id = ?", u.ID).Update(ctx, "name", name)
+	rows, err := ormy.G[User](DB).Where("id = ?", u.ID).Update(ctx, "name", name)
 	if rows != 1 {
 		t.Fatalf("failed to get affected rows, got %d, should be %d", rows, 1)
 	}
 
-	nu, err := gorm.G[User](DB).Where("name = ?", name).First(ctx)
+	nu, err := ormy.G[User](DB).Where("name = ?", name).First(ctx)
 	if err != nil {
 		t.Fatalf("failed to find user, got error: %v", err)
 	} else if nu.Name != name || u.ID != nu.ID {
 		t.Fatalf("found invalid user, got %v, expect %v", nu.ID, u.ID)
 	}
 
-	rows, err = gorm.G[User](DB).Where("id = ?", u.ID).Updates(ctx, User{Name: "GenericsExecUpdates", Age: 18})
+	rows, err = ormy.G[User](DB).Where("id = ?", u.ID).Updates(ctx, User{Name: "GenericsExecUpdates", Age: 18})
 	if rows != 1 {
 		t.Fatalf("failed to get affected rows, got %d, should be %d", rows, 1)
 	}
 
-	nu, err = gorm.G[User](DB).Where("id = ?", u.ID).Last(ctx)
+	nu, err = ormy.G[User](DB).Where("id = ?", u.ID).Last(ctx)
 	if err != nil {
 		t.Fatalf("failed to find user, got error: %v", err)
 	} else if nu.Name != "GenericsExecUpdates" || nu.Age != 18 || u.ID != nu.ID {
@@ -193,11 +193,11 @@ func TestGenericsRow(t *testing.T) {
 	ctx := context.Background()
 
 	user := User{Name: "GenericsRow"}
-	if err := gorm.G[User](DB).Create(ctx, &user); err != nil {
+	if err := ormy.G[User](DB).Create(ctx, &user); err != nil {
 		t.Fatalf("Create failed: %v", err)
 	}
 
-	rawSQLUserRow := gorm.G[User](DB).Raw("SELECT name FROM ? WHERE id = ?", clause.Table{Name: clause.CurrentTable}, user.ID).Row(ctx)
+	rawSQLUserRow := ormy.G[User](DB).Raw("SELECT name FROM ? WHERE id = ?", clause.Table{Name: clause.CurrentTable}, user.ID).Row(ctx)
 	var name string
 	if err := rawSQLUserRow.Scan(&name); err != nil {
 		t.Fatalf("rawSQLUserRow scan failed: %v", err)
@@ -207,7 +207,7 @@ func TestGenericsRow(t *testing.T) {
 	}
 
 	var scannedUserName string
-	selectUserRow := gorm.G[User](DB).Select("name").Where("name = ?", user.Name).Row(ctx)
+	selectUserRow := ormy.G[User](DB).Select("name").Where("name = ?", user.Name).Row(ctx)
 	if err := selectUserRow.Scan(&scannedUserName); err != nil {
 		t.Fatalf("selectUserRow scan failed: %v", err)
 	}
@@ -216,10 +216,10 @@ func TestGenericsRow(t *testing.T) {
 	}
 
 	user2 := User{Name: "GenericsRow2"}
-	if err := gorm.G[User](DB).Create(ctx, &user2); err != nil {
+	if err := ormy.G[User](DB).Create(ctx, &user2); err != nil {
 		t.Fatalf("Create failed: %v", err)
 	}
-	rawSQLUserRows, err := gorm.G[User](DB).Raw("SELECT name FROM users WHERE id IN ?", []uint{user.ID, user2.ID}).Rows(ctx)
+	rawSQLUserRows, err := ormy.G[User](DB).Raw("SELECT name FROM users WHERE id IN ?", []uint{user.ID, user2.ID}).Rows(ctx)
 	if err != nil {
 		t.Fatalf("rawSQLUserRows failed: %v", err)
 	}
@@ -236,7 +236,7 @@ func TestGenericsRow(t *testing.T) {
 		t.Errorf("expected 2 rows, got %d", count)
 	}
 
-	selectNameUserRows, err := gorm.G[User](DB).Select("name").Where("id IN ?", []uint{user.ID, user2.ID}).Rows(ctx)
+	selectNameUserRows, err := ormy.G[User](DB).Select("name").Where("id IN ?", []uint{user.ID, user2.ID}).Rows(ctx)
 	if err != nil {
 		t.Fatalf("selectNameUserRows failed: %v", err)
 	}
@@ -252,7 +252,7 @@ func TestGenericsRow(t *testing.T) {
 		t.Errorf("expected 2 rows, got %d", count)
 	}
 
-	fullUserRows, err := gorm.G[User](DB).Where("id IN ?", []uint{user.ID, user2.ID}).Rows(ctx)
+	fullUserRows, err := ormy.G[User](DB).Where("id IN ?", []uint{user.ID, user2.ID}).Rows(ctx)
 	if err != nil {
 		t.Fatalf("Rows failed: %v", err)
 	}
@@ -273,11 +273,11 @@ func TestGenericsDelete(t *testing.T) {
 	ctx := context.Background()
 
 	u := User{Name: "GenericsDelete"}
-	if err := gorm.G[User](DB).Create(ctx, &u); err != nil {
+	if err := ormy.G[User](DB).Create(ctx, &u); err != nil {
 		t.Fatalf("Create failed: %v", err)
 	}
 
-	rows, err := gorm.G[User](DB).Where("id = ?", u.ID).Delete(ctx)
+	rows, err := ormy.G[User](DB).Where("id = ?", u.ID).Delete(ctx)
 	if err != nil {
 		t.Fatalf("Delete failed: %v", err)
 	}
@@ -285,8 +285,8 @@ func TestGenericsDelete(t *testing.T) {
 		t.Errorf("expected 1 row deleted, got %d", rows)
 	}
 
-	_, err = gorm.G[User](DB).Where("id = ?", u.ID).First(ctx)
-	if err != gorm.ErrRecordNotFound {
+	_, err = ormy.G[User](DB).Where("id = ?", u.ID).First(ctx)
+	if err != ormy.ErrRecordNotFound {
 		t.Fatalf("User after delete failed: %v", err)
 	}
 }
@@ -301,12 +301,12 @@ func TestGenericsFindInBatches(t *testing.T) {
 		{Name: "GenericsFindBatchD"},
 		{Name: "GenericsFindBatchE"},
 	}
-	if err := gorm.G[User](DB).CreateInBatches(ctx, &users, len(users)); err != nil {
+	if err := ormy.G[User](DB).CreateInBatches(ctx, &users, len(users)); err != nil {
 		t.Fatalf("CreateInBatches failed: %v", err)
 	}
 
 	total := 0
-	err := gorm.G[User](DB).Where("name like ?", "GenericsFindBatch%").FindInBatches(ctx, 2, func(chunk []User, batch int) error {
+	err := ormy.G[User](DB).Where("name like ?", "GenericsFindBatch%").FindInBatches(ctx, 2, func(chunk []User, batch int) error {
 		if len(chunk) > 2 {
 			t.Errorf("batch size exceed 2: got %d", len(chunk))
 		}
@@ -327,16 +327,16 @@ func TestGenericsScopes(t *testing.T) {
 	ctx := context.Background()
 
 	users := []User{{Name: "GenericsScopes1"}, {Name: "GenericsScopes2"}, {Name: "GenericsScopes3"}}
-	err := gorm.G[User](DB).CreateInBatches(ctx, &users, len(users))
+	err := ormy.G[User](DB).CreateInBatches(ctx, &users, len(users))
 	if err != nil {
 		t.Fatalf("CreateInBatches failed: %v", err)
 	}
 
-	filterName1 := func(stmt *gorm.Statement) {
+	filterName1 := func(stmt *ormy.Statement) {
 		stmt.Where("name = ?", "GenericsScopes1")
 	}
 
-	results, err := gorm.G[User](DB).Scopes(filterName1).Find(ctx)
+	results, err := ormy.G[User](DB).Scopes(filterName1).Find(ctx)
 	if err != nil {
 		t.Fatalf("Scopes failed: %v", err)
 	}
@@ -344,14 +344,14 @@ func TestGenericsScopes(t *testing.T) {
 		t.Fatalf("Scopes expected 1, got %d", len(results))
 	}
 
-	notResult, err := gorm.G[User](DB).Where("name like ?", "GenericsScopes%").Not("name = ?", "GenericsScopes1").Order("name").Find(ctx)
+	notResult, err := ormy.G[User](DB).Where("name like ?", "GenericsScopes%").Not("name = ?", "GenericsScopes1").Order("name").Find(ctx)
 	if len(notResult) != 2 {
 		t.Fatalf("expected 2 results, got %d", len(notResult))
 	} else if notResult[0].Name != "GenericsScopes2" || notResult[1].Name != "GenericsScopes3" {
 		t.Fatalf("expected names 'GenericsScopes2' and 'GenericsScopes3', got %s and %s", notResult[0].Name, notResult[1].Name)
 	}
 
-	orResult, err := gorm.G[User](DB).Or("name = ?", "GenericsScopes1").Or("name = ?", "GenericsScopes2").Order("name").Find(ctx)
+	orResult, err := ormy.G[User](DB).Or("name = ?", "GenericsScopes1").Or("name = ?", "GenericsScopes2").Order("name").Find(ctx)
 	if len(orResult) != 2 {
 		t.Fatalf("expected 2 results, got %d", len(notResult))
 	} else if orResult[0].Name != "GenericsScopes1" || orResult[1].Name != "GenericsScopes2" {
@@ -361,7 +361,7 @@ func TestGenericsScopes(t *testing.T) {
 
 func TestGenericsJoins(t *testing.T) {
 	ctx := context.Background()
-	db := gorm.G[User](DB)
+	db := ormy.G[User](DB)
 
 	u := User{Name: "GenericsJoins", Company: Company{Name: "GenericsCompany"}}
 	u2 := User{Name: "GenericsJoins_2", Company: Company{Name: "GenericsCompany_2"}}
@@ -369,7 +369,7 @@ func TestGenericsJoins(t *testing.T) {
 	db.CreateInBatches(ctx, &[]User{u3, u, u2}, 10)
 
 	// Inner JOIN + WHERE
-	result, err := db.Joins(clause.Has("Company"), func(db gorm.JoinBuilder, joinTable clause.Table, curTable clause.Table) error {
+	result, err := db.Joins(clause.Has("Company"), func(db ormy.JoinBuilder, joinTable clause.Table, curTable clause.Table) error {
 		db.Where("?.name = ?", joinTable, u.Company.Name)
 		return nil
 	}).First(ctx)
@@ -381,7 +381,7 @@ func TestGenericsJoins(t *testing.T) {
 	}
 
 	// Inner JOIN + WHERE with map
-	result, err = db.Joins(clause.Has("Company"), func(db gorm.JoinBuilder, joinTable clause.Table, curTable clause.Table) error {
+	result, err = db.Joins(clause.Has("Company"), func(db ormy.JoinBuilder, joinTable clause.Table, curTable clause.Table) error {
 		db.Where(map[string]any{"name": u.Company.Name})
 		return nil
 	}).First(ctx)
@@ -402,7 +402,7 @@ func TestGenericsJoins(t *testing.T) {
 	}
 
 	// Left JOIN + Alias WHERE
-	result, err = db.Joins(clause.LeftJoin.Association("Company").As("t"), func(db gorm.JoinBuilder, joinTable clause.Table, curTable clause.Table) error {
+	result, err = db.Joins(clause.LeftJoin.Association("Company").As("t"), func(db ormy.JoinBuilder, joinTable clause.Table, curTable clause.Table) error {
 		if joinTable.Name != "t" {
 			t.Fatalf("Join table should be t, but got %v", joinTable.Name)
 		}
@@ -417,8 +417,8 @@ func TestGenericsJoins(t *testing.T) {
 	}
 
 	// Raw Subquery JOIN + WHERE
-	result, err = db.Joins(clause.LeftJoin.AssociationFrom("Company", gorm.G[Company](DB)).As("t"),
-		func(db gorm.JoinBuilder, joinTable clause.Table, curTable clause.Table) error {
+	result, err = db.Joins(clause.LeftJoin.AssociationFrom("Company", ormy.G[Company](DB)).As("t"),
+		func(db ormy.JoinBuilder, joinTable clause.Table, curTable clause.Table) error {
 			if joinTable.Name != "t" {
 				t.Fatalf("Join table should be t, but got %v", joinTable.Name)
 			}
@@ -434,8 +434,8 @@ func TestGenericsJoins(t *testing.T) {
 	}
 
 	// Raw Subquery JOIN + WHERE + Select
-	result, err = db.Joins(clause.LeftJoin.AssociationFrom("Company", gorm.G[Company](DB).Select("Name")).As("t"),
-		func(db gorm.JoinBuilder, joinTable clause.Table, curTable clause.Table) error {
+	result, err = db.Joins(clause.LeftJoin.AssociationFrom("Company", ormy.G[Company](DB).Select("Name")).As("t"),
+		func(db ormy.JoinBuilder, joinTable clause.Table, curTable clause.Table) error {
 			if joinTable.Name != "t" {
 				t.Fatalf("Join table should be t, but got %v", joinTable.Name)
 			}
@@ -450,7 +450,7 @@ func TestGenericsJoins(t *testing.T) {
 		t.Fatalf("Joins expected %s, got %+v", u.Name, result)
 	}
 
-	_, err = db.Joins(clause.Has("Company"), func(db gorm.JoinBuilder, joinTable clause.Table, curTable clause.Table) error {
+	_, err = db.Joins(clause.Has("Company"), func(db ormy.JoinBuilder, joinTable clause.Table, curTable clause.Table) error {
 		return errors.New("join error")
 	}).First(ctx)
 	if err == nil {
@@ -484,7 +484,7 @@ func TestGenericsNestedJoins(t *testing.T) {
 	}
 
 	ctx := context.Background()
-	db := gorm.G[User](DB)
+	db := ormy.G[User](DB)
 	db.CreateInBatches(ctx, &users, 100)
 
 	var userIDs []uint
@@ -536,7 +536,7 @@ func TestGenericsNestedJoins(t *testing.T) {
 
 func TestGenericsPreloads(t *testing.T) {
 	ctx := context.Background()
-	db := gorm.G[User](DB)
+	db := ormy.G[User](DB)
 
 	u := *GetUser("GenericsPreloads_1", Config{Company: true, Pets: 3, Friends: 7})
 	u2 := *GetUser("GenericsPreloads_2", Config{Company: true, Pets: 5, Friends: 5})
@@ -554,7 +554,7 @@ func TestGenericsPreloads(t *testing.T) {
 		t.Fatalf("Preload expected %s, got %+v", u.Name, result)
 	}
 
-	results, err := db.Preload("Company", func(db gorm.PreloadBuilder) error {
+	results, err := db.Preload("Company", func(db ormy.PreloadBuilder) error {
 		db.Where("name = ?", u.Company.Name)
 		return nil
 	}).Where("name in ?", names).Find(ctx)
@@ -571,7 +571,7 @@ func TestGenericsPreloads(t *testing.T) {
 		}
 	}
 
-	_, err = db.Preload("Company", func(db gorm.PreloadBuilder) error {
+	_, err = db.Preload("Company", func(db ormy.PreloadBuilder) error {
 		return errors.New("preload error")
 	}).Where("name in ?", names).Find(ctx)
 	if err == nil {
@@ -584,7 +584,7 @@ func TestGenericsPreloads(t *testing.T) {
 			return
 		}
 	}
-	results, err = db.Preload("Pets", func(db gorm.PreloadBuilder) error {
+	results, err = db.Preload("Pets", func(db ormy.PreloadBuilder) error {
 		db.LimitPerRecord(5)
 		return nil
 	}).Where("name in ?", names).Find(ctx)
@@ -603,7 +603,7 @@ func TestGenericsPreloads(t *testing.T) {
 		// sqlserver doesn't support order by in subquery
 		return
 	}
-	results, err = db.Preload("Pets", func(db gorm.PreloadBuilder) error {
+	results, err = db.Preload("Pets", func(db ormy.PreloadBuilder) error {
 		db.Order("name desc").LimitPerRecord(5)
 		return nil
 	}).Where("name in ?", names).Find(ctx)
@@ -623,10 +623,10 @@ func TestGenericsPreloads(t *testing.T) {
 		}
 	}
 
-	results, err = db.Preload("Pets", func(db gorm.PreloadBuilder) error {
+	results, err = db.Preload("Pets", func(db ormy.PreloadBuilder) error {
 		db.Order("name").LimitPerRecord(5)
 		return nil
-	}).Preload("Friends", func(db gorm.PreloadBuilder) error {
+	}).Preload("Friends", func(db ormy.PreloadBuilder) error {
 		db.Order("name")
 		return nil
 	}).Where("name in ?", names).Find(ctx)
@@ -660,7 +660,7 @@ func TestGenericsNestedPreloads(t *testing.T) {
 	user.Friends = []*User{GetUser("generics_nested_preload", Config{Pets: 5})}
 
 	ctx := context.Background()
-	db := gorm.G[User](DB)
+	db := ormy.G[User](DB)
 
 	for idx, pet := range user.Pets {
 		pet.Toy = Toy{Name: "toy_nested_preload_" + strconv.Itoa(idx+1)}
@@ -670,7 +670,7 @@ func TestGenericsNestedPreloads(t *testing.T) {
 		t.Fatalf("errors happened when create: %v", err)
 	}
 
-	user2, err := db.Preload("Pets.Toy", nil).Preload("Friends.Pets", func(db gorm.PreloadBuilder) error {
+	user2, err := db.Preload("Pets.Toy", nil).Preload("Friends.Pets", func(db ormy.PreloadBuilder) error {
 		return nil
 	}).Where(user.ID).Take(ctx)
 	if err != nil {
@@ -692,7 +692,7 @@ func TestGenericsNestedPreloads(t *testing.T) {
 		return
 	}
 
-	user3, err := db.Preload("Pets.Toy", nil).Preload("Friends.Pets", func(db gorm.PreloadBuilder) error {
+	user3, err := db.Preload("Pets.Toy", nil).Preload("Friends.Pets", func(db ormy.PreloadBuilder) error {
 		db.LimitPerRecord(3)
 		return nil
 	}).Where(user.ID).Take(ctx)
@@ -714,11 +714,11 @@ func TestGenericsDistinct(t *testing.T) {
 		{Name: "GenericsDistinctDup"},
 		{Name: "GenericsDistinctUnique"},
 	}
-	if err := gorm.G[User](DB).CreateInBatches(ctx, &batch, len(batch)); err != nil {
+	if err := ormy.G[User](DB).CreateInBatches(ctx, &batch, len(batch)); err != nil {
 		t.Fatalf("CreateInBatches failed: %v", err)
 	}
 
-	results, err := gorm.G[User](DB).Where("name like ?", "GenericsDistinct%").Distinct("name").Find(ctx)
+	results, err := ormy.G[User](DB).Where("name like ?", "GenericsDistinct%").Distinct("name").Find(ctx)
 	if err != nil {
 		t.Fatalf("Distinct Find failed: %v", err)
 	}
@@ -744,7 +744,7 @@ func TestGenericsSetCreate(t *testing.T) {
 	name := "GenericsSetCreate"
 	age := uint(21)
 
-	err := gorm.G[User](DB).Set(
+	err := ormy.G[User](DB).Set(
 		clause.Assignment{Column: clause.Column{Name: "name"}, Value: name},
 		clause.Assignment{Column: clause.Column{Name: "age"}, Value: age},
 	).Create(ctx)
@@ -752,7 +752,7 @@ func TestGenericsSetCreate(t *testing.T) {
 		t.Fatalf("Set Create failed: %v", err)
 	}
 
-	u, err := gorm.G[User](DB).Where("name = ?", name).First(ctx)
+	u, err := ormy.G[User](DB).Where("name = ?", name).First(ctx)
 	if err != nil {
 		t.Fatalf("failed to find created user: %v", err)
 	}
@@ -766,14 +766,14 @@ func TestGenericsSetUpdate(t *testing.T) {
 
 	// prepare
 	u := User{Name: "GenericsSetUpdate_Before", Age: 30}
-	if err := gorm.G[User](DB).Create(ctx, &u); err != nil {
+	if err := ormy.G[User](DB).Create(ctx, &u); err != nil {
 		t.Fatalf("prepare user failed: %v", err)
 	}
 
 	// update with Set after chain
 	newName := "GenericsSetUpdate_After"
 	newAge := uint(31)
-	rows, err := gorm.G[User](DB).
+	rows, err := ormy.G[User](DB).
 		Where("id = ?", u.ID).
 		Set(
 			clause.Assignment{Column: clause.Column{Name: "name"}, Value: newName},
@@ -787,7 +787,7 @@ func TestGenericsSetUpdate(t *testing.T) {
 		t.Fatalf("expected 1 row affected, got %d", rows)
 	}
 
-	nu, err := gorm.G[User](DB).Where("id = ?", u.ID).First(ctx)
+	nu, err := ormy.G[User](DB).Where("id = ?", u.ID).First(ctx)
 	if err != nil {
 		t.Fatalf("failed to query updated user: %v", err)
 	}
@@ -804,11 +804,11 @@ func TestGenericsGroupHaving(t *testing.T) {
 		{Name: "GenericsGroupHavingMulti"},
 		{Name: "GenericsGroupHavingSingle"},
 	}
-	if err := gorm.G[User](DB).CreateInBatches(ctx, &batch, len(batch)); err != nil {
+	if err := ormy.G[User](DB).CreateInBatches(ctx, &batch, len(batch)); err != nil {
 		t.Fatalf("CreateInBatches failed: %v", err)
 	}
 
-	grouped, err := gorm.G[User](DB).Select("name").Where("name like ?", "GenericsGroupHaving%").Group("name").Having("COUNT(id) > ?", 1).Find(ctx)
+	grouped, err := ormy.G[User](DB).Select("name").Where("name like ?", "GenericsGroupHaving%").Group("name").Having("COUNT(id) > ?", 1).Find(ctx)
 	if err != nil {
 		t.Fatalf("Group+Having Find failed: %v", err)
 	}
@@ -829,11 +829,11 @@ func TestGenericsSubQuery(t *testing.T) {
 		{Name: "GenericsSubquery_4", Age: 40},
 	}
 
-	if err := gorm.G[User](DB).CreateInBatches(ctx, &users, len(users)); err != nil {
+	if err := ormy.G[User](DB).CreateInBatches(ctx, &users, len(users)); err != nil {
 		t.Fatalf("CreateInBatches failed: %v", err)
 	}
 
-	results, err := gorm.G[User](DB).Where("name IN (?)", gorm.G[User](DB).Select("name").Where("name LIKE ?", "GenericsSubquery%")).Find(ctx)
+	results, err := ormy.G[User](DB).Where("name IN (?)", ormy.G[User](DB).Select("name").Where("name LIKE ?", "GenericsSubquery%")).Find(ctx)
 	if err != nil {
 		t.Fatalf("got error: %v", err)
 	}
@@ -842,7 +842,7 @@ func TestGenericsSubQuery(t *testing.T) {
 		t.Errorf("Four users should be found, instead found %d", len(results))
 	}
 
-	results, err = gorm.G[User](DB).Where("name IN (?)", gorm.G[User](DB).Select("name").Where("name IN ?", []string{"GenericsSubquery_1", "GenericsSubquery_2"}).Or("name = ?", "GenericsSubquery_3")).Find(ctx)
+	results, err = ormy.G[User](DB).Where("name IN (?)", ormy.G[User](DB).Select("name").Where("name IN ?", []string{"GenericsSubquery_1", "GenericsSubquery_2"}).Or("name = ?", "GenericsSubquery_3")).Find(ctx)
 	if err != nil {
 		t.Fatalf("got error: %v", err)
 	}
@@ -856,16 +856,16 @@ func TestGenericsUpsert(t *testing.T) {
 	ctx := context.Background()
 	lang := Language{Code: "upsert", Name: "Upsert"}
 
-	if err := gorm.G[Language](DB, clause.OnConflict{DoNothing: true}).Create(ctx, &lang); err != nil {
+	if err := ormy.G[Language](DB, clause.OnConflict{DoNothing: true}).Create(ctx, &lang); err != nil {
 		t.Fatalf("failed to upsert, got %v", err)
 	}
 
 	lang2 := Language{Code: "upsert", Name: "Upsert"}
-	if err := gorm.G[Language](DB, clause.OnConflict{DoNothing: true}).Create(ctx, &lang2); err != nil {
+	if err := ormy.G[Language](DB, clause.OnConflict{DoNothing: true}).Create(ctx, &lang2); err != nil {
 		t.Fatalf("failed to upsert, got %v", err)
 	}
 
-	langs, err := gorm.G[Language](DB).Where("code = ?", lang.Code).Find(ctx)
+	langs, err := ormy.G[Language](DB).Where("code = ?", lang.Code).Find(ctx)
 	if err != nil {
 		t.Errorf("no error should happen when find languages with code, but got %v", err)
 	} else if len(langs) != 1 {
@@ -873,14 +873,14 @@ func TestGenericsUpsert(t *testing.T) {
 	}
 
 	lang3 := Language{Code: "upsert", Name: "Upsert"}
-	if err := gorm.G[Language](DB, clause.OnConflict{
+	if err := ormy.G[Language](DB, clause.OnConflict{
 		Columns:   []clause.Column{{Name: "code"}},
 		DoUpdates: clause.Assignments(map[string]interface{}{"name": "upsert-new"}),
 	}).Create(ctx, &lang3); err != nil {
 		t.Fatalf("failed to upsert, got %v", err)
 	}
 
-	if langs, err := gorm.G[Language](DB).Where("code = ?", lang.Code).Find(ctx); err != nil {
+	if langs, err := ormy.G[Language](DB).Where("code = ?", lang.Code).Find(ctx); err != nil {
 		t.Errorf("no error should happen when find languages with code, but got %v", err)
 	} else if len(langs) != 1 {
 		t.Errorf("should only find only 1 languages, but got %+v", langs)
@@ -893,8 +893,8 @@ func TestGenericsWithResult(t *testing.T) {
 	ctx := context.Background()
 	users := []User{{Name: "TestGenericsWithResult", Age: 18}, {Name: "TestGenericsWithResult2", Age: 18}}
 
-	result := gorm.WithResult()
-	err := gorm.G[User](DB, result).CreateInBatches(ctx, &users, 2)
+	result := ormy.WithResult()
+	err := ormy.G[User](DB, result).CreateInBatches(ctx, &users, 2)
 	if err != nil {
 		t.Errorf("failed to create users WithResult")
 	}
@@ -908,12 +908,12 @@ func TestGenericsReuse(t *testing.T) {
 	ctx := context.Background()
 	users := []User{{Name: "TestGenericsReuse1", Age: 18}, {Name: "TestGenericsReuse2", Age: 18}}
 
-	err := gorm.G[User](DB).CreateInBatches(ctx, &users, 2)
+	err := ormy.G[User](DB).CreateInBatches(ctx, &users, 2)
 	if err != nil {
 		t.Errorf("failed to create users")
 	}
 
-	reusedb := gorm.G[User](DB).Where("name like ?", "TestGenericsReuse%")
+	reusedb := ormy.G[User](DB).Where("name like ?", "TestGenericsReuse%")
 
 	sg := sync.WaitGroup{}
 	for i := 0; i < 5; i++ {
@@ -951,9 +951,9 @@ func TestGenericsWithTransaction(t *testing.T) {
 	}
 
 	users := []User{{Name: "TestGenericsTransaction", Age: 18}, {Name: "TestGenericsTransaction2", Age: 18}}
-	err := gorm.G[User](tx).CreateInBatches(ctx, &users, 2)
+	err := ormy.G[User](tx).CreateInBatches(ctx, &users, 2)
 
-	count, err := gorm.G[User](tx).Where("name like ?", "TestGenericsTransaction%").Count(ctx, "*")
+	count, err := ormy.G[User](tx).Where("name like ?", "TestGenericsTransaction%").Count(ctx, "*")
 	if err != nil {
 		t.Fatalf("Count failed: %v", err)
 	}
@@ -965,7 +965,7 @@ func TestGenericsWithTransaction(t *testing.T) {
 		t.Fatalf("failed to rollback transaction: %v", err)
 	}
 
-	count2, err := gorm.G[User](DB).Where("name like ?", "TestGenericsTransaction%").Count(ctx, "*")
+	count2, err := ormy.G[User](DB).Where("name like ?", "TestGenericsTransaction%").Count(ctx, "*")
 	if err != nil {
 		t.Fatalf("Count failed: %v", err)
 	}
@@ -976,8 +976,8 @@ func TestGenericsWithTransaction(t *testing.T) {
 
 func TestGenericsToSQL(t *testing.T) {
 	ctx := context.Background()
-	sql := DB.ToSQL(func(tx *gorm.DB) *gorm.DB {
-		gorm.G[User](tx).Limit(10).Find(ctx)
+	sql := DB.ToSQL(func(tx *ormy.DB) *ormy.DB {
+		ormy.G[User](tx).Limit(10).Find(ctx)
 		return tx
 	})
 
@@ -994,12 +994,12 @@ func TestGenericsScanUUID(t *testing.T) {
 		{Name: uuid.NewString(), Age: 23},
 	}
 
-	if err := gorm.G[User](DB).CreateInBatches(ctx, &users, 2); err != nil {
+	if err := ormy.G[User](DB).CreateInBatches(ctx, &users, 2); err != nil {
 		t.Fatalf("CreateInBatches failed: %v", err)
 	}
 
 	userIds := []uuid.UUID{}
-	if err := gorm.G[User](DB).Select("name").Where("id in ?", []uint{users[0].ID, users[1].ID, users[2].ID}).Order("age").Scan(ctx, &userIds); err != nil || len(users) != 3 {
+	if err := ormy.G[User](DB).Select("name").Where("id in ?", []uint{users[0].ID, users[1].ID, users[2].ID}).Order("age").Scan(ctx, &userIds); err != nil || len(users) != 3 {
 		t.Fatalf("Scan failed: %v, userids %v", err, userIds)
 	}
 
@@ -1012,7 +1012,7 @@ func TestGenericsCount(t *testing.T) {
 	ctx := context.Background()
 
 	// Just test that the API can be called
-	_, err := gorm.G[User](DB).Count(ctx, "*")
+	_, err := ormy.G[User](DB).Count(ctx, "*")
 	if err != nil {
 		t.Fatalf("Count failed: %v", err)
 	}
@@ -1022,7 +1022,7 @@ func TestGenericsUpdate(t *testing.T) {
 	ctx := context.Background()
 
 	// Just test that the API can be called
-	_, err := gorm.G[User](DB).Where("id = ?", 1).Update(ctx, "name", "test")
+	_, err := ormy.G[User](DB).Where("id = ?", 1).Update(ctx, "name", "test")
 	if err != nil {
 		t.Fatalf("Update failed: %v", err)
 	}
@@ -1032,7 +1032,7 @@ func TestGenericsUpdates(t *testing.T) {
 	ctx := context.Background()
 
 	// Just test that the API can be called
-	_, err := gorm.G[User](DB).Where("id = ?", 1).Updates(ctx, User{Name: "test"})
+	_, err := ormy.G[User](DB).Where("id = ?", 1).Updates(ctx, User{Name: "test"})
 	if err != nil {
 		t.Fatalf("Updates failed: %v", err)
 	}
@@ -1042,7 +1042,7 @@ func TestGenericsDeleteAPI(t *testing.T) {
 	ctx := context.Background()
 
 	// Just test that the API can be called
-	_, err := gorm.G[User](DB).Where("id = ?", 1).Delete(ctx)
+	_, err := ormy.G[User](DB).Where("id = ?", 1).Delete(ctx)
 	if err != nil {
 		t.Fatalf("Delete failed: %v", err)
 	}

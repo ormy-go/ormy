@@ -4,15 +4,15 @@ import (
 	"testing"
 	"time"
 
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
+	"github.com/ormy-go/ormy"
+	"github.com/ormy-go/ormy/clause"
 )
 
 type Person struct {
 	ID        int
 	Name      string
 	Addresses []Address `gorm:"many2many:person_addresses;"`
-	DeletedAt gorm.DeletedAt
+	DeletedAt ormy.DeletedAt
 }
 
 type Address struct {
@@ -24,7 +24,7 @@ type PersonAddress struct {
 	PersonID  int
 	AddressID int
 	CreatedAt time.Time
-	DeletedAt gorm.DeletedAt
+	DeletedAt ormy.DeletedAt
 }
 
 func TestOverrideJoinTable(t *testing.T) {

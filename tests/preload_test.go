@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
-	. "gorm.io/gorm/utils/tests"
+	"github.com/ormy-go/ormy"
+	"github.com/ormy-go/ormy/clause"
+	. "github.com/ormy-go/ormy/utils/tests"
 )
 
 func TestPreloadWithAssociations(t *testing.T) {
@@ -137,7 +137,7 @@ func TestPreloadWithConds(t *testing.T) {
 	CheckUser(t, users2[0], users[0])
 
 	var users3 []User
-	if err := DB.Preload("Account", func(tx *gorm.DB) *gorm.DB {
+	if err := DB.Preload("Account", func(tx *ormy.DB) *ormy.DB {
 		return tx.Table("accounts AS a").Select("a.*")
 	}).Find(&users3, "id IN ?", userIDs).Error; err != nil {
 		t.Errorf("failed to query, got error %v", err)
@@ -157,7 +157,7 @@ func TestPreloadWithConds(t *testing.T) {
 		t.Errorf("failed to query, got error %v, account: %#v", err, user4.Account)
 	}
 
-	if err := DB.Preload(clause.Associations, func(tx *gorm.DB) *gorm.DB {
+	if err := DB.Preload(clause.Associations, func(tx *ormy.DB) *ormy.DB {
 		return tx.Unscoped()
 	}).Take(&user4, "id = ?", users3[0].ID).Error; err != nil || user4.Account.ID == 0 {
 		t.Errorf("failed to query, got error %v, account: %#v", err, user4.Account)
@@ -244,7 +244,7 @@ func TestPreloadGoroutine(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			var user2 []User
-			tx := DB.Where("id = ?", 1).Session(&gorm.Session{})
+			tx := DB.Where("id = ?", 1).Session(&ormy.Session{})
 
 			if err := tx.Preload("Team").Find(&user2).Error; err != nil {
 				t.Error(err)
@@ -413,7 +413,7 @@ func TestMergeNestedPreloadWithNestedJoin(t *testing.T) {
 	DB.Create(&users)
 
 	query := make([]string, 0)
-	sess := DB.Session(&gorm.Session{Logger: Tracer{
+	sess := DB.Session(&ormy.Session{Logger: Tracer{
 		Logger: DB.Config.Logger,
 		Test: func(ctx context.Context, begin time.Time, fc func() (sql string, rowsAffected int64), err error) {
 			sql, _ := fc()
@@ -617,7 +617,7 @@ func TestEmbedPreload(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			actual := Org{}
-			tx := DB.Where("id = ?", org.ID).Session(&gorm.Session{})
+			tx := DB.Where("id = ?", org.ID).Session(&ormy.Session{})
 			for name, args := range test.preloads {
 				tx = tx.Preload(name, args...)
 			}

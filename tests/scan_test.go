@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"gorm.io/gorm"
-	. "gorm.io/gorm/utils/tests"
+	"github.com/ormy-go/ormy"
+	. "github.com/ormy-go/ormy/utils/tests"
 )
 
 type PersonAddressInfo struct {
@@ -46,7 +46,7 @@ func TestScan(t *testing.T) {
 		t.Fatalf("Scan into struct should work, got %#v, should %#v", res, user2)
 	}
 
-	DB.Model(&User{Model: gorm.Model{ID: user3.ID}}).Select("id, name, age").Scan(&res)
+	DB.Model(&User{Model: ormy.Model{ID: user3.ID}}).Select("id, name, age").Scan(&res)
 	if res.ID != user3.ID || res.Name != user3.Name || res.Age != int(user3.Age) {
 		t.Fatalf("Scan into struct should work, got %#v, should %#v", res, user3)
 	}

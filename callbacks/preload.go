@@ -6,10 +6,10 @@ import (
 	"sort"
 	"strings"
 
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
-	"gorm.io/gorm/schema"
-	"gorm.io/gorm/utils"
+	"github.com/ormy-go/ormy"
+	"github.com/ormy-go/ormy/clause"
+	"github.com/ormy-go/ormy/schema"
+	"github.com/ormy-go/ormy/utils"
 )
 
 // parsePreloadMap extracts nested preloads. e.g.
@@ -87,7 +87,7 @@ func embeddedValues(embeddedRelations *schema.Relationships) []string {
 // If the current relationship is embedded or joined, current query will be ignored.
 //
 //nolint:cyclop
-func preloadEntryPoint(db *gorm.DB, joins []string, relationships *schema.Relationships, preloads map[string][]interface{}, associationsConds []interface{}) error {
+func preloadEntryPoint(db *ormy.DB, joins []string, relationships *schema.Relationships, preloads map[string][]interface{}, associationsConds []interface{}) error {
 	preloadMap := parsePreloadMap(db.Statement.Schema, preloads)
 
 	// avoid random traversal of the map
@@ -149,10 +149,10 @@ func preloadEntryPoint(db *gorm.DB, joins []string, relationships *schema.Relati
 						return err
 					}
 				default:
-					return gorm.ErrInvalidData
+					return ormy.ErrInvalidData
 				}
 			} else {
-				tx := db.Table("").Session(&gorm.Session{Context: db.Statement.Context, SkipHooks: db.Statement.SkipHooks})
+				tx := db.Table("").Session(&ormy.Session{Context: db.Statement.Context, SkipHooks: db.Statement.SkipHooks})
 				tx.Statement.ReflectValue = db.Statement.ReflectValue
 				tx.Statement.Unscoped = db.Statement.Unscoped
 				if err := preload(tx, rel, append(preloads[name], associationsConds...), preloadMap[name]); err != nil {
@@ -160,14 +160,14 @@ func preloadEntryPoint(db *gorm.DB, joins []string, relationships *schema.Relati
 				}
 			}
 		} else {
-			return fmt.Errorf("%s: %w for schema %s", name, gorm.ErrUnsupportedRelation, db.Statement.Schema.Name)
+			return fmt.Errorf("%s: %w for schema %s", name, ormy.ErrUnsupportedRelation, db.Statement.Schema.Name)
 		}
 	}
 	return nil
 }
 
-func preloadDB(db *gorm.DB, reflectValue reflect.Value, dest interface{}) *gorm.DB {
-	tx := db.Session(&gorm.Session{Context: db.Statement.Context, NewDB: true, SkipHooks: db.Statement.SkipHooks, Initialized: true})
+func preloadDB(db *ormy.DB, reflectValue reflect.Value, dest interface{}) *ormy.DB {
+	tx := db.Session(&ormy.Session{Context: db.Statement.Context, NewDB: true, SkipHooks: db.Statement.SkipHooks, Initialized: true})
 	db.Statement.Settings.Range(func(k, v interface{}) bool {
 		tx.Statement.Settings.Store(k, v)
 		return true
@@ -182,7 +182,7 @@ func preloadDB(db *gorm.DB, reflectValue reflect.Value, dest interface{}) *gorm.
 	return tx
 }
 
-func preload(tx *gorm.DB, rel *schema.Relationship, conds []interface{}, preloads map[string][]interface{}) error {
+func preload(tx *ormy.DB, rel *schema.Relationship, conds []interface{}, preloads map[string][]interface{}) error {
 	var (
 		reflectValue     = tx.Statement.ReflectValue
 		relForeignKeys   []string
@@ -278,7 +278,7 @@ func preload(tx *gorm.DB, rel *schema.Relationship, conds []interface{}, preload
 		tx = tx.Model(reflectResults.Addr().Interface()).Where(clause.IN{Column: column, Values: values})
 
 		for _, cond := range conds {
-			if fc, ok := cond.(func(*gorm.DB) *gorm.DB); ok {
+			if fc, ok := cond.(func(*ormy.DB) *ormy.DB); ok {
 				tx = fc(tx)
 			} else {
 				inlineConds = append(inlineConds, cond)

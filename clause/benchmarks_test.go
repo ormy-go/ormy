@@ -4,17 +4,17 @@ import (
 	"sync"
 	"testing"
 
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
-	"gorm.io/gorm/schema"
-	"gorm.io/gorm/utils/tests"
+	"github.com/ormy-go/ormy"
+	"github.com/ormy-go/ormy/clause"
+	"github.com/ormy-go/ormy/schema"
+	"github.com/ormy-go/ormy/utils/tests"
 )
 
 func BenchmarkSelect(b *testing.B) {
 	user, _ := schema.Parse(&tests.User{}, &sync.Map{}, db.NamingStrategy)
 
 	for i := 0; i < b.N; i++ {
-		stmt := gorm.Statement{DB: db, Table: user.Table, Schema: user, Clauses: map[string]clause.Clause{}}
+		stmt := ormy.Statement{DB: db, Table: user.Table, Schema: user, Clauses: map[string]clause.Clause{}}
 		clauses := []clause.Interface{clause.Select{}, clause.From{}, clause.Where{Exprs: []clause.Expression{clause.Eq{Column: clause.PrimaryColumn, Value: "1"}, clause.Gt{Column: "age", Value: 18}, clause.Or(clause.Neq{Column: "name", Value: "jinzhu"})}}}
 
 		for _, clause := range clauses {
@@ -31,7 +31,7 @@ func BenchmarkComplexSelect(b *testing.B) {
 
 	limit10 := 10
 	for i := 0; i < b.N; i++ {
-		stmt := gorm.Statement{DB: db, Table: user.Table, Schema: user, Clauses: map[string]clause.Clause{}}
+		stmt := ormy.Statement{DB: db, Table: user.Table, Schema: user, Clauses: map[string]clause.Clause{}}
 		clauses := []clause.Interface{
 			clause.Select{},
 			clause.From{},

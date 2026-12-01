@@ -3,10 +3,10 @@ package tests_test
 import (
 	"testing"
 
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
-	"gorm.io/gorm/schema"
-	. "gorm.io/gorm/utils/tests"
+	"github.com/ormy-go/ormy"
+	"github.com/ormy-go/ormy/clause"
+	"github.com/ormy-go/ormy/schema"
+	. "github.com/ormy-go/ormy/utils/tests"
 )
 
 func AssertAssociationCount(t *testing.T, data interface{}, name string, result int64, reason string) {
@@ -37,13 +37,13 @@ func TestInvalidAssociation(t *testing.T) {
 
 func TestAssociationNotNullClear(t *testing.T) {
 	type Profile struct {
-		gorm.Model
+		ormy.Model
 		Number   string
 		MemberID uint `gorm:"not null"`
 	}
 
 	type Member struct {
-		gorm.Model
+		ormy.Model
 		Profiles []Profile
 	}
 
@@ -193,7 +193,7 @@ func TestFullSaveAssociations(t *testing.T) {
 	}
 
 	err := DB.
-		Session(&gorm.Session{FullSaveAssociations: true}).
+		Session(&ormy.Session{FullSaveAssociations: true}).
 		Create(coupon).Error
 	if err != nil {
 		t.Errorf("Failed, got error: %v", err)
@@ -216,7 +216,7 @@ func TestFullSaveAssociations(t *testing.T) {
 		AppliesToProduct: []*CouponProduct{{Desc: "coupon-description"}},
 	}
 
-	DB.Session(&gorm.Session{FullSaveAssociations: true}).Create(&coupon2)
+	DB.Session(&ormy.Session{FullSaveAssociations: true}).Create(&coupon2)
 	var result Coupon
 	if err := DB.Preload("AppliesToProduct").First(&result, "id = ?", coupon2.ID).Error; err != nil {
 		t.Errorf("Failed to create coupon w/o name, got error: %v", err)
@@ -279,16 +279,16 @@ func TestAssociationError(t *testing.T) {
 	var err error
 	// belongs to
 	err = DB.Model(&emptyUser).Association("Company").Delete(&user1.Company)
-	AssertEqual(t, err, gorm.ErrPrimaryKeyRequired)
+	AssertEqual(t, err, ormy.ErrPrimaryKeyRequired)
 	// has many
 	err = DB.Model(&emptyUser).Association("Pets").Delete(&user1.Pets)
-	AssertEqual(t, err, gorm.ErrPrimaryKeyRequired)
+	AssertEqual(t, err, ormy.ErrPrimaryKeyRequired)
 	// has one
 	err = DB.Model(&emptyUser).Association("Account").Delete(&user1.Account)
-	AssertEqual(t, err, gorm.ErrPrimaryKeyRequired)
+	AssertEqual(t, err, ormy.ErrPrimaryKeyRequired)
 	// many to many
 	err = DB.Model(&emptyUser).Association("Languages").Delete(&user1.Languages)
-	AssertEqual(t, err, gorm.ErrPrimaryKeyRequired)
+	AssertEqual(t, err, ormy.ErrPrimaryKeyRequired)
 }
 
 type (
@@ -312,17 +312,17 @@ func (sd emptyQueryClause) Build(clause.Builder) {
 func (sd emptyQueryClause) MergeClause(*clause.Clause) {
 }
 
-func (sd emptyQueryClause) ModifyStatement(stmt *gorm.Statement) {
+func (sd emptyQueryClause) ModifyStatement(stmt *ormy.Statement) {
 	// do nothing
 }
 
 func TestAssociationEmptyQueryClause(t *testing.T) {
 	type Organization struct {
-		gorm.Model
+		ormy.Model
 		Name string
 	}
 	type Region struct {
-		gorm.Model
+		ormy.Model
 		Name          string
 		Organizations []Organization `gorm:"many2many:region_orgs;"`
 	}
@@ -381,7 +381,7 @@ func TestAssociationEmptyPrimaryKey(t *testing.T) {
 		},
 	}
 
-	err := DB.Session(&gorm.Session{FullSaveAssociations: true}).Create(&user).Error
+	err := DB.Session(&ormy.Session{FullSaveAssociations: true}).Create(&user).Error
 	if err != nil {
 		t.Fatalf("Failed to create, got error: %v", err)
 	}

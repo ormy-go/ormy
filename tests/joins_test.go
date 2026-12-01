@@ -6,9 +6,9 @@ import (
 	"sort"
 	"testing"
 
+	"github.com/ormy-go/ormy"
+	. "github.com/ormy-go/ormy/utils/tests"
 	"github.com/stretchr/testify/assert"
-	"gorm.io/gorm"
-	. "gorm.io/gorm/utils/tests"
 )
 
 func TestJoins(t *testing.T) {
@@ -87,7 +87,7 @@ func TestJoinConds(t *testing.T) {
 	}
 
 	var users5 []User
-	db5 := DB.Joins("inner join pets on pets.user_id = users.id AND pets.name = ?", user.Pets[0].Name).Joins("join accounts on accounts.user_id = users.id AND accounts.number = ?", user.Account.Number).Where(User{Model: gorm.Model{ID: 1}}).Where(Account{Model: gorm.Model{ID: 1}}).Not(Pet{Model: gorm.Model{ID: 1}}).Find(&users5)
+	db5 := DB.Joins("inner join pets on pets.user_id = users.id AND pets.name = ?", user.Pets[0].Name).Joins("join accounts on accounts.user_id = users.id AND accounts.number = ?", user.Account.Number).Where(User{Model: ormy.Model{ID: 1}}).Where(Account{Model: ormy.Model{ID: 1}}).Not(Pet{Model: ormy.Model{ID: 1}}).Find(&users5)
 	if db5.Error != nil {
 		t.Errorf("Should not raise error for join where identical fields in different tables. Error: %s", db5.Error.Error())
 	}
@@ -98,8 +98,8 @@ func TestJoinConds(t *testing.T) {
 		t.Errorf("should find one users using left join with conditions, but got %v", len(users6))
 	}
 
-	dryDB := DB.Session(&gorm.Session{DryRun: true})
-	stmt := dryDB.Joins("left join pets on pets.user_id = users.id AND pets.name = ?", user.Pets[0].Name).Joins("join accounts on accounts.user_id = users.id AND accounts.number = ?", user.Account.Number).Where(User{Model: gorm.Model{ID: 1}}).Where(Account{Model: gorm.Model{ID: 1}}).Not(Pet{Model: gorm.Model{ID: 1}}).Find(&users5).Statement
+	dryDB := DB.Session(&ormy.Session{DryRun: true})
+	stmt := dryDB.Joins("left join pets on pets.user_id = users.id AND pets.name = ?", user.Pets[0].Name).Joins("join accounts on accounts.user_id = users.id AND accounts.number = ?", user.Account.Number).Where(User{Model: ormy.Model{ID: 1}}).Where(Account{Model: ormy.Model{ID: 1}}).Not(Pet{Model: ormy.Model{ID: 1}}).Find(&users5).Statement
 
 	if !regexp.MustCompile("SELECT .* FROM .users. left join pets.*join accounts.*").MatchString(stmt.SQL.String()) {
 		t.Errorf("joins should be ordered, but got %v", stmt.SQL.String())
@@ -247,7 +247,7 @@ func TestInnerJoins(t *testing.T) {
 
 	// inner join and NamedPet is nil
 	err = DB.InnerJoins("NamedPet").InnerJoins("Company").InnerJoins("Manager").InnerJoins("Account").First(&user2, "users.name = ?", user.Name).Error
-	AssertEqual(t, err, gorm.ErrRecordNotFound)
+	AssertEqual(t, err, ormy.ErrRecordNotFound)
 
 	// mixed inner join and left join
 	var user3 User
@@ -428,19 +428,19 @@ func TestJoinsPreload_Issue7013(t *testing.T) {
 func TestJoinsPreload_Issue7013_RelationEmpty(t *testing.T) {
 	type (
 		Furniture struct {
-			gorm.Model
+			ormy.Model
 			OwnerID *uint
 		}
 
 		Owner struct {
-			gorm.Model
+			ormy.Model
 			Furnitures []Furniture
 			CompanyID  *uint
 			Company    Company
 		}
 
 		Building struct {
-			gorm.Model
+			ormy.Model
 			Name    string
 			OwnerID *uint
 			Owner   Owner

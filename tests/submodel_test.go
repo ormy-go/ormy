@@ -3,7 +3,7 @@ package tests_test
 import (
 	"testing"
 
-	"gorm.io/gorm"
+	"github.com/ormy-go/ormy"
 )
 
 type Man struct {
@@ -14,7 +14,7 @@ type Man struct {
 }
 
 // Panic-safe BeforeUpdate hook that checks for Changed("age")
-func (m *Man) BeforeUpdate(tx *gorm.DB) (err error) {
+func (m *Man) BeforeUpdate(tx *ormy.DB) (err error) {
 	if !tx.Statement.Changed("age") {
 		return nil
 	}

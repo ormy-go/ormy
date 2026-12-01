@@ -1,10 +1,10 @@
 package callbacks
 
 import (
-	"gorm.io/gorm"
+	"github.com/ormy-go/ormy"
 )
 
-func RowQuery(db *gorm.DB) {
+func RowQuery(db *ormy.DB) {
 	if db.Error == nil {
 		BuildQuerySQL(db)
 		if db.DryRun || db.Error != nil {

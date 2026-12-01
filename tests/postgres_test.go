@@ -6,9 +6,9 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/lib/pq"
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
-	. "gorm.io/gorm/utils/tests"
+	"github.com/ormy-go/ormy"
+	"github.com/ormy-go/ormy/clause"
+	. "github.com/ormy-go/ormy/utils/tests"
 )
 
 func TestPostgresReturningIDWhichHasStringType(t *testing.T) {
@@ -67,7 +67,7 @@ func TestPostgres(t *testing.T) {
 	}
 
 	type Harumph struct {
-		gorm.Model
+		ormy.Model
 		Name      string         `gorm:"check:name_checker,name <> ''"`
 		Test      uuid.UUID      `gorm:"type:uuid;not null;default:gen_random_uuid()"`
 		CreatedAt time.Time      `gorm:"type:TIMESTAMP WITHOUT TIME ZONE"`
@@ -196,7 +196,7 @@ func TestPostgresOnConstraint(t *testing.T) {
 	}
 
 	type Thing struct {
-		gorm.Model
+		ormy.Model
 		SomeID  string
 		OtherID string
 		Data    string

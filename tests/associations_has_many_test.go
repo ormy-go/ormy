@@ -3,8 +3,8 @@ package tests_test
 import (
 	"testing"
 
-	"gorm.io/gorm"
-	. "gorm.io/gorm/utils/tests"
+	"github.com/ormy-go/ormy"
+	. "github.com/ormy-go/ormy/utils/tests"
 )
 
 func TestHasManyAssociation(t *testing.T) {
@@ -484,18 +484,18 @@ func TestPolymorphicHasManyAssociationForSlice(t *testing.T) {
 
 func TestHasManyAssociationUnscoped(t *testing.T) {
 	type ItemContent struct {
-		gorm.Model
+		ormy.Model
 		ItemID       uint   `gorm:"not null"`
 		Name         string `gorm:"not null;type:varchar(50)"`
 		LanguageCode string `gorm:"not null;type:varchar(2)"`
 	}
 	type Item struct {
-		gorm.Model
+		ormy.Model
 		Logo     string        `gorm:"not null;type:varchar(50)"`
 		Contents []ItemContent `gorm:"foreignKey:ItemID"`
 	}
 
-	tx := DB.Session(&gorm.Session{})
+	tx := DB.Session(&ormy.Session{})
 	tx.Migrator().DropTable(&ItemContent{}, &Item{})
 	tx.AutoMigrate(&ItemContent{}, &Item{})
 

@@ -11,16 +11,15 @@ import (
 	"testing"
 	"time"
 
+	"github.com/ormy-go/postgres"
 	"github.com/stretchr/testify/assert"
-	"gorm.io/driver/gaussdb"
-	"gorm.io/driver/postgres"
 
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
-	"gorm.io/gorm/migrator"
-	"gorm.io/gorm/schema"
-	"gorm.io/gorm/utils"
-	. "gorm.io/gorm/utils/tests"
+	"github.com/ormy-go/ormy"
+	"github.com/ormy-go/ormy/clause"
+	"github.com/ormy-go/ormy/migrator"
+	"github.com/ormy-go/ormy/schema"
+	"github.com/ormy-go/ormy/utils"
+	. "github.com/ormy-go/ormy/utils/tests"
 )
 
 func TestMigrate(t *testing.T) {
@@ -60,7 +59,7 @@ func TestMigrate(t *testing.T) {
 		}
 	}
 
-	DB.Scopes(func(db *gorm.DB) *gorm.DB {
+	DB.Scopes(func(db *ormy.DB) *ormy.DB {
 		return db.Table("ccc")
 	}).Migrator().CreateTable(&Company{})
 
@@ -113,7 +112,7 @@ func TestAutoMigrateInt8PGAndGaussDB(t *testing.T) {
 	}
 
 	// make new session to set custom logger tracer
-	session := DB.Session(&gorm.Session{Logger: tracer})
+	session := DB.Session(&ormy.Session{Logger: tracer})
 
 	// The second AutoMigrate to catch an error
 	if err := session.AutoMigrate(&MigrateInt{}); err != nil {
@@ -358,7 +357,7 @@ func TestSmartMigrateColumnGaussDB(t *testing.T) {
 
 func TestMigrateWithColumnComment(t *testing.T) {
 	type UserWithColumnComment struct {
-		gorm.Model
+		ormy.Model
 		Name string `gorm:"size:111;comment:this is a 字段"`
 	}
 
@@ -377,7 +376,7 @@ func TestMigrateWithIndexComment(t *testing.T) {
 	}
 
 	type UserWithIndexComment struct {
-		gorm.Model
+		ormy.Model
 		Name string `gorm:"size:111;index:,comment:这是一个index"`
 	}
 
@@ -422,7 +421,7 @@ func TestMigrateWithUniqueIndex(t *testing.T) {
 
 func TestMigrateTable(t *testing.T) {
 	type TableStruct struct {
-		gorm.Model
+		ormy.Model
 		Name string
 	}
 
@@ -434,7 +433,7 @@ func TestMigrateTable(t *testing.T) {
 	}
 
 	type NewTableStruct struct {
-		gorm.Model
+		ormy.Model
 		Name string
 	}
 
@@ -459,7 +458,7 @@ func TestMigrateWithQuotedIndex(t *testing.T) {
 	}
 
 	type QuotedIndexStruct struct {
-		gorm.Model
+		ormy.Model
 		Name string `gorm:"size:255;index:AS"` // AS is one of MySQL reserved words
 	}
 
@@ -474,7 +473,7 @@ func TestMigrateWithQuotedIndex(t *testing.T) {
 
 func TestMigrateIndexes(t *testing.T) {
 	type IndexStruct struct {
-		gorm.Model
+		ormy.Model
 		Name string `gorm:"size:255;index"`
 	}
 
@@ -561,7 +560,7 @@ func TestTiDBMigrateColumns(t *testing.T) {
 	if columnTypes, err := DB.Migrator().ColumnTypes(&ColumnStruct{}); err != nil {
 		t.Fatalf("no error should returns for ColumnTypes")
 	} else {
-		stmt := &gorm.Statement{DB: DB}
+		stmt := &ormy.Statement{DB: DB}
 		stmt.Parse(&ColumnStruct2{})
 
 		for _, columnType := range columnTypes {
@@ -618,7 +617,7 @@ func TestTiDBMigrateColumns(t *testing.T) {
 	}
 
 	type NewColumnStruct struct {
-		gorm.Model
+		ormy.Model
 		Name    string
 		NewName string
 	}
@@ -668,7 +667,7 @@ func TestMigrateColumns(t *testing.T) {
 	sqlserver := DB.Dialector.Name() == "sqlserver"
 
 	type ColumnStruct struct {
-		gorm.Model
+		ormy.Model
 		Name  string
 		Age   int    `gorm:"default:18;comment:my age"`
 		Code  string `gorm:"unique;comment:my code;"`
@@ -683,7 +682,7 @@ func TestMigrateColumns(t *testing.T) {
 	}
 
 	type ColumnStruct2 struct {
-		gorm.Model
+		ormy.Model
 		Name  string `gorm:"size:100"`
 		Code  string `gorm:"unique;comment:my code2;default:hello"`
 		Code2 string `gorm:"unique"`
@@ -701,7 +700,7 @@ func TestMigrateColumns(t *testing.T) {
 	if columnTypes, err := DB.Migrator().ColumnTypes(&ColumnStruct{}); err != nil {
 		t.Fatalf("no error should returns for ColumnTypes")
 	} else {
-		stmt := &gorm.Statement{DB: DB}
+		stmt := &ormy.Statement{DB: DB}
 		stmt.Parse(&ColumnStruct2{})
 
 		for _, columnType := range columnTypes {
@@ -758,7 +757,7 @@ func TestMigrateColumns(t *testing.T) {
 	}
 
 	type NewColumnStruct struct {
-		gorm.Model
+		ormy.Model
 		Name    string
 		NewName string
 	}
@@ -828,7 +827,7 @@ func TestMigrateConstraint(t *testing.T) {
 }
 
 type DynamicUser struct {
-	gorm.Model
+	ormy.Model
 	Name      string
 	CompanyID string `gorm:"index"`
 }
@@ -844,7 +843,7 @@ func TestMigrateIndexesWithDynamicTableName(t *testing.T) {
 	// Create sub tables
 	for _, v := range []string{"01", "02", "03"} {
 		tableName := "dynamic_users_" + v
-		m := DB.Scopes(func(db *gorm.DB) *gorm.DB {
+		m := DB.Scopes(func(db *ormy.DB) *ormy.DB {
 			return db.Table(tableName)
 		}).Migrator()
 
@@ -1281,7 +1280,7 @@ func TestUniqueColumn(t *testing.T) {
 }
 
 func findColumnType(dest interface{}, columnName string) (
-	foundColumn gorm.ColumnType, err error,
+	foundColumn ormy.ColumnType, err error,
 ) {
 	columnTypes, err := DB.Migrator().ColumnTypes(dest)
 	if err != nil {
@@ -1303,7 +1302,7 @@ func TestInvalidCachedPlanSimpleProtocol(t *testing.T) {
 		return
 	}
 
-	db, err := gorm.Open(postgres.Open(postgresDSN), &gorm.Config{})
+	db, err := ormy.Open(postgres.Open(postgresDSN), &ormy.Config{})
 	if err != nil {
 		t.Errorf("Open err:%v", err)
 	}
@@ -1334,42 +1333,6 @@ func TestInvalidCachedPlanSimpleProtocol(t *testing.T) {
 }
 
 // TODO: ERROR: must have at least one column (SQLSTATE 0A000)
-func TestInvalidCachedPlanSimpleProtocolGaussDB(t *testing.T) {
-	t.Skipf("This test case skipped, because of gaussdb not support creaing empty table(SQLSTATE 0A000)")
-	if DB.Dialector.Name() != "gaussdb" {
-		return
-	}
-
-	db, err := gorm.Open(gaussdb.Open(gaussdbDSN), &gorm.Config{})
-	if err != nil {
-		t.Errorf("Open err:%v", err)
-	}
-
-	type Object1 struct{}
-	type Object2 struct {
-		Field1 string
-	}
-	type Object3 struct {
-		Field2 string
-	}
-	db.Migrator().DropTable("objects")
-
-	err = db.Table("objects").AutoMigrate(&Object1{})
-	if err != nil {
-		t.Errorf("AutoMigrate err:%v", err)
-	}
-
-	err = db.Table("objects").AutoMigrate(&Object2{})
-	if err != nil {
-		t.Errorf("AutoMigrate err:%v", err)
-	}
-
-	err = db.Table("objects").AutoMigrate(&Object3{})
-	if err != nil {
-		t.Errorf("AutoMigrate err:%v", err)
-	}
-}
-
 func TestDifferentTypeWithoutDeclaredLength(t *testing.T) {
 	type DiffType struct {
 		ID   uint
@@ -1446,7 +1409,7 @@ func TestMigrateArrayTypeModel(t *testing.T) {
 }
 
 type mockMigrator struct {
-	gorm.Migrator
+	ormy.Migrator
 }
 
 func (mm mockMigrator) AlterColumn(dst interface{}, field string) error {
@@ -1458,7 +1421,7 @@ func (mm mockMigrator) AlterColumn(dst interface{}, field string) error {
 }
 
 func TestMigrateDonotAlterColumn(t *testing.T) {
-	wrapMockMigrator := func(m gorm.Migrator) mockMigrator {
+	wrapMockMigrator := func(m ormy.Migrator) mockMigrator {
 		return mockMigrator{
 			Migrator: m,
 		}
@@ -1495,7 +1458,7 @@ func TestMigrateSameEmbeddedFieldName(t *testing.T) {
 	}
 
 	type GameUser struct {
-		gorm.Model
+		ormy.Model
 		StatAb UserStat `gorm:"embedded;embeddedPrefix:stat_ab_"`
 	}
 
@@ -1508,7 +1471,7 @@ func TestMigrateSameEmbeddedFieldName(t *testing.T) {
 	}
 
 	type GameUser1 struct {
-		gorm.Model
+		ormy.Model
 		StatAb       UserStat1  `gorm:"embedded;embeddedPrefix:stat_ab_"`
 		GroundRateRb GroundRate `gorm:"embedded;embeddedPrefix:rate_ground_rb_"`
 	}
@@ -1571,7 +1534,7 @@ func TestMigrateWithDefaultValue(t *testing.T) {
 	AssertEqual(t, ok, true)
 
 	// default 'null' -> 'null'
-	session := DB.Session(&gorm.Session{Logger: Tracer{
+	session := DB.Session(&ormy.Session{Logger: Tracer{
 		Logger: DB.Config.Logger,
 		Test: func(ctx context.Context, begin time.Time, fc func() (sql string, rowsAffected int64), err error) {
 			sql, _ := fc()
@@ -1654,7 +1617,7 @@ func TestMigrateMySQLWithCustomizedTypes(t *testing.T) {
 		t.Errorf("Failed, got error: %v", err)
 	}
 
-	session := DB.Session(&gorm.Session{Logger: Tracer{
+	session := DB.Session(&ormy.Session{Logger: Tracer{
 		Logger: DB.Config.Logger,
 		Test: func(ctx context.Context, begin time.Time, fc func() (sql string, rowsAffected int64), err error) {
 			sql, _ := fc()
@@ -1687,7 +1650,7 @@ func TestMigrateIgnoreRelations(t *testing.T) {
 	var err error
 	_ = DB.Migrator().DropTable(&RelationModel1{}, &RelationModel2{}, &RelationModel3{})
 
-	tx := DB.Session(&gorm.Session{})
+	tx := DB.Session(&ormy.Session{})
 	tx.IgnoreRelationshipsWhenMigrating = true
 
 	err = tx.AutoMigrate(&RelationModel3{})
@@ -1737,7 +1700,7 @@ func TestMigrateView(t *testing.T) {
 	DB.Save(GetUser("joins-args-db", Config{Pets: 2}))
 
 	if err := DB.Migrator().CreateView("invalid_users_pets",
-		gorm.ViewOption{Query: nil}); err != gorm.ErrSubQueryRequired {
+		ormy.ViewOption{Query: nil}); err != ormy.ErrSubQueryRequired {
 		t.Fatalf("no view should be created, got %v", err)
 	}
 
@@ -1745,7 +1708,7 @@ func TestMigrateView(t *testing.T) {
 		Select("users.id as users_id, users.name as users_name, pets.id as pets_id, pets.name as pets_name").
 		Joins("inner join pets on pets.user_id = users.id")
 
-	if err := DB.Migrator().CreateView("users_pets", gorm.ViewOption{Query: query}); err != nil {
+	if err := DB.Migrator().CreateView("users_pets", ormy.ViewOption{Query: query}); err != nil {
 		t.Fatalf("Failed to crate view, got %v", err)
 	}
 
@@ -1759,7 +1722,7 @@ func TestMigrateView(t *testing.T) {
 	}
 
 	query = DB.Model(&User{}).Where("age > ?", 20)
-	if err := DB.Migrator().CreateView("users_view", gorm.ViewOption{Query: query}); err != nil {
+	if err := DB.Migrator().CreateView("users_view", ormy.ViewOption{Query: query}); err != nil {
 		t.Fatalf("Failed to crate view, got %v", err)
 	}
 	if err := DB.Migrator().DropView("users_view"); err != nil {
@@ -1773,14 +1736,14 @@ func TestMigrateExistingBoolColumnPGAndGaussDB(t *testing.T) {
 	}
 
 	type ColumnStruct struct {
-		gorm.Model
+		ormy.Model
 		Name         string
 		StringBool   string
 		SmallintBool int `gorm:"type:smallint"`
 	}
 
 	type ColumnStruct2 struct {
-		gorm.Model
+		ormy.Model
 		Name         string
 		StringBool   bool // change existing boolean column from string to boolean
 		SmallintBool bool // change existing boolean column from smallint or other to boolean
@@ -1799,7 +1762,7 @@ func TestMigrateExistingBoolColumnPGAndGaussDB(t *testing.T) {
 	if columnTypes, err := DB.Migrator().ColumnTypes(&ColumnStruct{}); err != nil {
 		t.Fatalf("no error should returns for ColumnTypes")
 	} else {
-		stmt := &gorm.Statement{DB: DB}
+		stmt := &ormy.Statement{DB: DB}
 		stmt.Parse(&ColumnStruct2{})
 
 		for _, columnType := range columnTypes {
@@ -1838,7 +1801,7 @@ func TestTableType(t *testing.T) {
 	const tblComment = "foobar comment"
 
 	type City struct {
-		gorm.Model
+		ormy.Model
 		Name string `gorm:"unique"`
 	}
 
@@ -1876,7 +1839,7 @@ func TestMigrateWithUniqueIndexAndUnique(t *testing.T) {
 	const table = "unique_struct"
 
 	checkField := func(model interface{}, fieldName string, unique bool, uniqueIndex string) {
-		stmt := &gorm.Statement{DB: DB}
+		stmt := &ormy.Statement{DB: DB}
 		err := stmt.Parse(model)
 		if err != nil {
 			t.Fatalf("%v: failed to parse schema, got error: %v", utils.FileWithLineNum(), err)
@@ -1951,7 +1914,7 @@ func TestMigrateWithUniqueIndexAndUnique(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%v: failed to get column types, got error: %v", utils.FileWithLineNum(), err)
 		}
-		var found gorm.ColumnType
+		var found ormy.ColumnType
 		for _, columnType := range columnTypes {
 			if columnType.Name() == fieldName {
 				found = columnType
@@ -1965,7 +1928,7 @@ func TestMigrateWithUniqueIndexAndUnique(t *testing.T) {
 		}
 	}
 
-	checkIndex := func(t *testing.T, expected []gorm.Index) {
+	checkIndex := func(t *testing.T, expected []ormy.Index) {
 		indexes, err := DB.Migrator().GetIndexes(table)
 		if err != nil {
 			t.Fatalf("%v: failed to get indexes, got error: %v", utils.FileWithLineNum(), err)
@@ -1987,27 +1950,27 @@ func TestMigrateWithUniqueIndexAndUnique(t *testing.T) {
 		}
 		checkUnique = func(t *testing.T) {
 			checkColumnType(t, "name", true)
-			checkIndex(t, []gorm.Index{uniqueConstraintIndex})
+			checkIndex(t, []ormy.Index{uniqueConstraintIndex})
 		}
 		checkUniqueIndex = func(t *testing.T) {
 			checkColumnType(t, "name", true)
-			checkIndex(t, []gorm.Index{uniqueIndex})
+			checkIndex(t, []ormy.Index{uniqueIndex})
 		}
 		checkMyIndex = func(t *testing.T) {
 			checkColumnType(t, "name", true)
-			checkIndex(t, []gorm.Index{uniqueConstraintIndex, myIndex})
+			checkIndex(t, []ormy.Index{uniqueConstraintIndex, myIndex})
 		}
 		checkMulIndex = func(t *testing.T) {
 			checkColumnType(t, "name", false)
 			checkColumnType(t, "nick_name", false)
-			checkIndex(t, []gorm.Index{mulIndex})
+			checkIndex(t, []ormy.Index{mulIndex})
 		}
 	} else {
 		checkNotUnique = func(t *testing.T) { checkColumnType(t, "name", false) }
 		checkUnique = func(t *testing.T) { checkColumnType(t, "name", true) }
 		checkUniqueIndex = func(t *testing.T) {
 			checkColumnType(t, "name", false)
-			checkIndex(t, []gorm.Index{uniqueIndex})
+			checkIndex(t, []ormy.Index{uniqueIndex})
 		}
 		checkMyIndex = func(t *testing.T) {
 			checkColumnType(t, "name", true)
@@ -2097,7 +2060,7 @@ func testAutoMigrateDecimal(t *testing.T, model1, model2 any) []string {
 			}
 		},
 	}
-	session := DB.Session(&gorm.Session{Logger: tracer})
+	session := DB.Session(&ormy.Session{Logger: tracer})
 
 	DB.Migrator().DropTable(model1)
 	var modifySql []string
@@ -2114,7 +2077,7 @@ func testAutoMigrateDecimal(t *testing.T, model1, model2 any) []string {
 			modifySql = append(modifySql, sql)
 		},
 	}
-	session2 := DB.Session(&gorm.Session{Logger: tracer2})
+	session2 := DB.Session(&ormy.Session{Logger: tracer2})
 	err := session2.Table("migrate_decimal_columns").Migrator().AutoMigrate(model2)
 	if err != nil {
 		t.Fatalf("failed to get column types, got error: %v", err)

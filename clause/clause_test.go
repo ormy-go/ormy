@@ -6,20 +6,20 @@ import (
 	"sync"
 	"testing"
 
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
-	"gorm.io/gorm/schema"
-	"gorm.io/gorm/utils/tests"
+	"github.com/ormy-go/ormy"
+	"github.com/ormy-go/ormy/clause"
+	"github.com/ormy-go/ormy/schema"
+	"github.com/ormy-go/ormy/utils/tests"
 )
 
-var db, _ = gorm.Open(tests.DummyDialector{}, nil)
+var db, _ = ormy.Open(tests.DummyDialector{}, nil)
 
 func checkBuildClauses(t *testing.T, clauses []clause.Interface, result string, vars []interface{}) {
 	var (
 		buildNames    []string
 		buildNamesMap = map[string]bool{}
 		user, _       = schema.Parse(&tests.User{}, &sync.Map{}, db.NamingStrategy)
-		stmt          = gorm.Statement{DB: db, Table: user.Table, Schema: user, Clauses: map[string]clause.Clause{}}
+		stmt          = ormy.Statement{DB: db, Table: user.Table, Schema: user, Clauses: map[string]clause.Clause{}}
 	)
 
 	for _, c := range clauses {

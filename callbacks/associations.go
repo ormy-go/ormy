@@ -4,14 +4,14 @@ import (
 	"reflect"
 	"strings"
 
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
-	"gorm.io/gorm/schema"
-	"gorm.io/gorm/utils"
+	"github.com/ormy-go/ormy"
+	"github.com/ormy-go/ormy/clause"
+	"github.com/ormy-go/ormy/schema"
+	"github.com/ormy-go/ormy/utils"
 )
 
-func SaveBeforeAssociations(create bool) func(db *gorm.DB) {
-	return func(db *gorm.DB) {
+func SaveBeforeAssociations(create bool) func(db *ormy.DB) {
+	return func(db *ormy.DB) {
 		if db.Error == nil && db.Statement.Schema != nil {
 			selectColumns, restricted := db.Statement.SelectAndOmitColumns(create, !create)
 
@@ -107,8 +107,8 @@ func SaveBeforeAssociations(create bool) func(db *gorm.DB) {
 	}
 }
 
-func SaveAfterAssociations(create bool) func(db *gorm.DB) {
-	return func(db *gorm.DB) {
+func SaveAfterAssociations(create bool) func(db *ormy.DB) {
+	return func(db *ormy.DB) {
 		if db.Error == nil && db.Statement.Schema != nil {
 			selectColumns, restricted := db.Statement.SelectAndOmitColumns(create, !create)
 
@@ -347,7 +347,7 @@ func SaveAfterAssociations(create bool) func(db *gorm.DB) {
 				}
 
 				if joins.Len() > 0 {
-					db.AddError(db.Session(&gorm.Session{NewDB: true}).Clauses(clause.OnConflict{DoNothing: true}).Session(&gorm.Session{
+					db.AddError(db.Session(&ormy.Session{NewDB: true}).Clauses(clause.OnConflict{DoNothing: true}).Session(&ormy.Session{
 						SkipHooks:                db.Statement.SkipHooks,
 						DisableNestedTransaction: true,
 					}).Create(joins.Interface()).Error)
@@ -357,7 +357,7 @@ func SaveAfterAssociations(create bool) func(db *gorm.DB) {
 	}
 }
 
-func onConflictOption(stmt *gorm.Statement, s *schema.Schema, defaultUpdatingColumns []string) (onConflict clause.OnConflict) {
+func onConflictOption(stmt *ormy.Statement, s *schema.Schema, defaultUpdatingColumns []string) (onConflict clause.OnConflict) {
 	if len(defaultUpdatingColumns) > 0 || stmt.DB.FullSaveAssociations {
 		onConflict.Columns = make([]clause.Column, 0, len(s.PrimaryFieldDBNames))
 		for _, dbName := range s.PrimaryFieldDBNames {
@@ -375,7 +375,7 @@ func onConflictOption(stmt *gorm.Statement, s *schema.Schema, defaultUpdatingCol
 	return
 }
 
-func saveAssociations(db *gorm.DB, rel *schema.Relationship, rValues reflect.Value, selectColumns map[string]bool, restricted bool, defaultUpdatingColumns []string) error {
+func saveAssociations(db *ormy.DB, rel *schema.Relationship, rValues reflect.Value, selectColumns map[string]bool, restricted bool, defaultUpdatingColumns []string) error {
 	// stop save association loop
 	if checkAssociationsSaved(db, rValues) {
 		return nil
@@ -403,7 +403,7 @@ func saveAssociations(db *gorm.DB, rel *schema.Relationship, rValues reflect.Val
 		}
 	}
 
-	tx := db.Session(&gorm.Session{NewDB: true}).Clauses(onConflict).Session(&gorm.Session{
+	tx := db.Session(&ormy.Session{NewDB: true}).Clauses(onConflict).Session(&ormy.Session{
 		FullSaveAssociations:     db.FullSaveAssociations,
 		SkipHooks:                db.Statement.SkipHooks,
 		DisableNestedTransaction: true,
@@ -436,7 +436,7 @@ func saveAssociations(db *gorm.DB, rel *schema.Relationship, rValues reflect.Val
 // if values kind is Slice/Array, check all items have been saved
 var visitMapStoreKey = "gorm:saved_association_map"
 
-func checkAssociationsSaved(db *gorm.DB, values reflect.Value) bool {
+func checkAssociationsSaved(db *ormy.DB, values reflect.Value) bool {
 	if visit, ok := db.Get(visitMapStoreKey); ok {
 		if v, ok := visit.(*visitMap); ok {
 			if loadOrStoreVisitMap(v, values) {

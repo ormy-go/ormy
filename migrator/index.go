@@ -2,7 +2,7 @@ package migrator
 
 import "database/sql"
 
-// Index implements gorm.Index interface
+// Index implements ormy.Index interface
 type Index struct {
 	TableName       string
 	NameValue       string

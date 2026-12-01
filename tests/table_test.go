@@ -5,16 +5,15 @@ import (
 	"sync"
 	"testing"
 
-	"gorm.io/driver/gaussdb"
-	"gorm.io/driver/postgres"
-	"gorm.io/gorm"
-	"gorm.io/gorm/schema"
-	"gorm.io/gorm/utils/tests"
-	. "gorm.io/gorm/utils/tests"
+	"github.com/ormy-go/ormy"
+	"github.com/ormy-go/ormy/schema"
+	"github.com/ormy-go/ormy/utils/tests"
+	. "github.com/ormy-go/ormy/utils/tests"
+	"github.com/ormy-go/postgres"
 )
 
 type UserWithTable struct {
-	gorm.Model
+	ormy.Model
 	Name string
 }
 
@@ -23,7 +22,7 @@ func (UserWithTable) TableName() string {
 }
 
 func TestTable(t *testing.T) {
-	dryDB := DB.Session(&gorm.Session{DryRun: true})
+	dryDB := DB.Session(&ormy.Session{DryRun: true})
 
 	r := dryDB.Table("`user`").Find(&User{}).Statement
 	if !regexp.MustCompile("SELECT \\* FROM `user`").MatchString(r.Statement.SQL.String()) {
@@ -95,7 +94,7 @@ func TestTable(t *testing.T) {
 }
 
 func TestTableWithAllFields(t *testing.T) {
-	dryDB := DB.Session(&gorm.Session{DryRun: true, QueryFields: true})
+	dryDB := DB.Session(&ormy.Session{DryRun: true, QueryFields: true})
 	userQuery := "SELECT .*user.*id.*user.*created_at.*user.*updated_at.*user.*deleted_at.*user.*name.*user.*age" +
 		".*user.*birthday.*user.*company_id.*user.*manager_id.*user.*active.* "
 
@@ -152,7 +151,7 @@ func TestTableWithAllFields(t *testing.T) {
 }
 
 type UserWithTableNamer struct {
-	gorm.Model
+	ormy.Model
 	Name string
 }
 
@@ -161,13 +160,13 @@ func (UserWithTableNamer) TableName(namer schema.Namer) string {
 }
 
 func TestTableWithNamer(t *testing.T) {
-	db, _ := gorm.Open(tests.DummyDialector{}, &gorm.Config{
+	db, _ := ormy.Open(tests.DummyDialector{}, &ormy.Config{
 		NamingStrategy: schema.NamingStrategy{
 			TablePrefix: "t_",
 		},
 	})
 
-	sql := db.ToSQL(func(tx *gorm.DB) *gorm.DB {
+	sql := db.ToSQL(func(tx *ormy.DB) *ormy.DB {
 		return tx.Model(&UserWithTableNamer{}).Find(&UserWithTableNamer{})
 	})
 
@@ -186,7 +185,7 @@ func TestPostgresTableWithIdentifierLength(t *testing.T) {
 	}
 
 	t.Run("default", func(t *testing.T) {
-		db, _ := gorm.Open(postgres.Open(postgresDSN), &gorm.Config{})
+		db, _ := ormy.Open(postgres.Open(postgresDSN), &ormy.Config{})
 		user, err := schema.Parse(&LongString{}, &sync.Map{}, db.Config.NamingStrategy)
 		if err != nil {
 			t.Fatalf("failed to parse user unique, got error %v", err)
@@ -205,7 +204,7 @@ func TestPostgresTableWithIdentifierLength(t *testing.T) {
 	})
 
 	t.Run("naming strategy", func(t *testing.T) {
-		db, _ := gorm.Open(postgres.Open(postgresDSN), &gorm.Config{
+		db, _ := ormy.Open(postgres.Open(postgresDSN), &ormy.Config{
 			NamingStrategy: schema.NamingStrategy{},
 		})
 
@@ -228,83 +227,7 @@ func TestPostgresTableWithIdentifierLength(t *testing.T) {
 
 	t.Run("namer", func(t *testing.T) {
 		uname := "custom_unique_name"
-		db, _ := gorm.Open(postgres.Open(postgresDSN), &gorm.Config{
-			NamingStrategy: mockUniqueNamingStrategy{
-				UName: uname,
-			},
-		})
-
-		user, err := schema.Parse(&LongString{}, &sync.Map{}, db.Config.NamingStrategy)
-		if err != nil {
-			t.Fatalf("failed to parse user unique, got error %v", err)
-		}
-
-		constraints := user.ParseUniqueConstraints()
-		if len(constraints) != 1 {
-			t.Fatalf("failed to find unique constraint, got %v", constraints)
-		}
-
-		for key := range constraints {
-			if key != uname {
-				t.Errorf("failed to find unique constraint, got %v", constraints)
-			}
-		}
-	})
-}
-
-func TestGaussDBTableWithIdentifierLength(t *testing.T) {
-	if DB.Dialector.Name() != "gaussdb" {
-		return
-	}
-
-	type LongString struct {
-		ThisIsAVeryVeryVeryVeryVeryVeryVeryVeryVeryLongString string `gorm:"unique"`
-	}
-
-	t.Run("default", func(t *testing.T) {
-		db, _ := gorm.Open(gaussdb.Open(gaussdbDSN), &gorm.Config{})
-		user, err := schema.Parse(&LongString{}, &sync.Map{}, db.Config.NamingStrategy)
-		if err != nil {
-			t.Fatalf("failed to parse user unique, got error %v", err)
-		}
-
-		constraints := user.ParseUniqueConstraints()
-		if len(constraints) != 1 {
-			t.Fatalf("failed to find unique constraint, got %v", constraints)
-		}
-
-		for key := range constraints {
-			if len(key) != 63 {
-				t.Errorf("failed to find unique constraint, got %v", constraints)
-			}
-		}
-	})
-
-	t.Run("naming strategy", func(t *testing.T) {
-		db, _ := gorm.Open(gaussdb.Open(gaussdbDSN), &gorm.Config{
-			NamingStrategy: schema.NamingStrategy{},
-		})
-
-		user, err := schema.Parse(&LongString{}, &sync.Map{}, db.Config.NamingStrategy)
-		if err != nil {
-			t.Fatalf("failed to parse user unique, got error %v", err)
-		}
-
-		constraints := user.ParseUniqueConstraints()
-		if len(constraints) != 1 {
-			t.Fatalf("failed to find unique constraint, got %v", constraints)
-		}
-
-		for key := range constraints {
-			if len(key) != 63 {
-				t.Errorf("failed to find unique constraint, got %v", constraints)
-			}
-		}
-	})
-
-	t.Run("namer", func(t *testing.T) {
-		uname := "custom_unique_name"
-		db, _ := gorm.Open(gaussdb.Open(gaussdbDSN), &gorm.Config{
+		db, _ := ormy.Open(postgres.Open(postgresDSN), &ormy.Config{
 			NamingStrategy: mockUniqueNamingStrategy{
 				UName: uname,
 			},

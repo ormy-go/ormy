@@ -1,10 +1,10 @@
-package gorm
+package ormy
 
 import (
 	"reflect"
 
-	"gorm.io/gorm/clause"
-	"gorm.io/gorm/schema"
+	"github.com/ormy-go/ormy/clause"
+	"github.com/ormy-go/ormy/schema"
 )
 
 // Migrator returns migrator

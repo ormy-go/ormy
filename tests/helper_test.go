@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"gorm.io/gorm"
+	"github.com/ormy-go/ormy"
 
-	. "gorm.io/gorm/utils/tests"
+	. "github.com/ormy-go/ormy/utils/tests"
 )
 
 type Config struct {
@@ -318,7 +318,7 @@ func isSqlite() bool {
 	return os.Getenv("GORM_DIALECT") == "sqlite"
 }
 
-func db(unscoped bool) *gorm.DB {
+func db(unscoped bool) *ormy.DB {
 	if unscoped {
 		return DB.Unscoped()
 	} else {

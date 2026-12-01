@@ -3,8 +3,8 @@ package tests_test
 import (
 	"testing"
 
-	"gorm.io/gorm"
-	. "gorm.io/gorm/utils/tests"
+	"github.com/ormy-go/ormy"
+	. "github.com/ormy-go/ormy/utils/tests"
 )
 
 func TestBelongsToAssociation(t *testing.T) {
@@ -236,7 +236,7 @@ func TestBelongsToDefaultValue(t *testing.T) {
 		Org   Org `gorm:"default:NULL"`
 	}
 
-	tx := DB.Session(&gorm.Session{})
+	tx := DB.Session(&ormy.Session{})
 	tx.Config.DisableForeignKeyConstraintWhenMigrating = true
 	AssertEqual(t, DB.Config.DisableForeignKeyConstraintWhenMigrating, false)
 
@@ -254,17 +254,17 @@ func TestBelongsToDefaultValue(t *testing.T) {
 
 func TestBelongsToAssociationUnscoped(t *testing.T) {
 	type ItemParent struct {
-		gorm.Model
+		ormy.Model
 		Logo string `gorm:"not null;type:varchar(50)"`
 	}
 	type ItemChild struct {
-		gorm.Model
+		ormy.Model
 		Name         string `gorm:"type:varchar(50)"`
 		ItemParentID uint
 		ItemParent   ItemParent
 	}
 
-	tx := DB.Session(&gorm.Session{})
+	tx := DB.Session(&ormy.Session{})
 	tx.Migrator().DropTable(&ItemParent{}, &ItemChild{})
 	tx.AutoMigrate(&ItemParent{}, &ItemChild{})
 

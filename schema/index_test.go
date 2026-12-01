@@ -4,8 +4,8 @@ import (
 	"sync"
 	"testing"
 
-	"gorm.io/gorm/schema"
-	"gorm.io/gorm/utils/tests"
+	"github.com/ormy-go/ormy/schema"
+	"github.com/ormy-go/ormy/utils/tests"
 )
 
 type UserIndex struct {

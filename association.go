@@ -1,13 +1,13 @@
-package gorm
+package ormy
 
 import (
 	"fmt"
 	"reflect"
 	"strings"
 
-	"gorm.io/gorm/clause"
-	"gorm.io/gorm/schema"
-	"gorm.io/gorm/utils"
+	"github.com/ormy-go/ormy/clause"
+	"github.com/ormy-go/ormy/schema"
+	"github.com/ormy-go/ormy/utils"
 )
 
 // Association Mode contains some helper methods to handle relationship things easily.

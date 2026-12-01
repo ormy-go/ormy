@@ -3,8 +3,8 @@ package tests_test
 import (
 	"testing"
 
-	"gorm.io/driver/mysql"
-	"gorm.io/gorm"
+	"github.com/ormy-go/mysql"
+	"github.com/ormy-go/ormy"
 )
 
 func TestWithSingleConnection(t *testing.T) {
@@ -16,7 +16,7 @@ func TestWithSingleConnection(t *testing.T) {
 		return
 	}
 
-	err := DB.Connection(func(tx *gorm.DB) error {
+	err := DB.Connection(func(tx *ormy.DB) error {
 		if err := tx.Exec(setSQL, expectedName).Error; err != nil {
 			return err
 		}

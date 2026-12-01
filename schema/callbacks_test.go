@@ -5,17 +5,17 @@ import (
 	"sync"
 	"testing"
 
-	"gorm.io/gorm"
-	"gorm.io/gorm/schema"
+	"github.com/ormy-go/ormy"
+	"github.com/ormy-go/ormy/schema"
 )
 
 type UserWithCallback struct{}
 
-func (UserWithCallback) BeforeSave(*gorm.DB) error {
+func (UserWithCallback) BeforeSave(*ormy.DB) error {
 	return nil
 }
 
-func (UserWithCallback) AfterCreate(*gorm.DB) error {
+func (UserWithCallback) AfterCreate(*ormy.DB) error {
 	return nil
 }
 

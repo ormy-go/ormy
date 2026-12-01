@@ -8,7 +8,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"gorm.io/gorm"
+	"github.com/ormy-go/ormy"
 )
 
 func toJSONString(v interface{}) []byte {
@@ -53,7 +53,7 @@ func TestNestedPreload1(t *testing.T) {
 		t.Errorf("got %s; want %s", toJSONString(got), toJSONString(want))
 	}
 
-	if err := DB.Preload("Level2").Preload("Level2.Level1").First(&got, "name = ?", "not_found").Error; err != gorm.ErrRecordNotFound {
+	if err := DB.Preload("Level2").Preload("Level2.Level1").First(&got, "name = ?", "not_found").Error; err != ormy.ErrRecordNotFound {
 		t.Error(err)
 	}
 }
@@ -942,7 +942,7 @@ func TestNestedManyToManyPreload(t *testing.T) {
 		t.Errorf("got %s; want %s", toJSONString(got), toJSONString(want))
 	}
 
-	if err := DB.Preload("Level2s.Level1s").First(&got, "value = ?", "not_found").Error; err != gorm.ErrRecordNotFound {
+	if err := DB.Preload("Level2s.Level1s").First(&got, "value = ?", "not_found").Error; err != ormy.ErrRecordNotFound {
 		t.Error(err)
 	}
 }
@@ -997,7 +997,7 @@ func TestNestedManyToManyPreload2(t *testing.T) {
 		t.Errorf("got %s; want %s", toJSONString(got), toJSONString(want))
 	}
 
-	if err := DB.Preload("Level2.Level1s").First(&got, "value = ?", "not_found").Error; err != gorm.ErrRecordNotFound {
+	if err := DB.Preload("Level2.Level1s").First(&got, "value = ?", "not_found").Error; err != ormy.ErrRecordNotFound {
 		t.Error(err)
 	}
 }
@@ -1063,7 +1063,7 @@ func TestNestedManyToManyPreload3(t *testing.T) {
 	}
 
 	var gots []*Level3
-	if err := DB.Preload("Level2.Level1s", func(db *gorm.DB) *gorm.DB {
+	if err := DB.Preload("Level2.Level1s", func(db *ormy.DB) *ormy.DB {
 		return db.Order("level1.id ASC")
 	}).Find(&gots).Error; err != nil {
 		t.Error(err)
@@ -1136,7 +1136,7 @@ func TestNestedManyToManyPreload3ForStruct(t *testing.T) {
 	}
 
 	var gots []*Level3
-	if err := DB.Preload("Level2.Level1s", func(db *gorm.DB) *gorm.DB {
+	if err := DB.Preload("Level2.Level1s", func(db *ormy.DB) *ormy.DB {
 		return db.Order("level1.id ASC")
 	}).Find(&gots).Error; err != nil {
 		t.Error(err)
@@ -1503,7 +1503,7 @@ func TestPreloadManyToManyCallbacks(t *testing.T) {
 	DB.Save(&lvl)
 
 	var called int64
-	DB.Callback().Query().After("gorm:query").Register("TestPreloadManyToManyCallbacks", func(_ *gorm.DB) {
+	DB.Callback().Query().After("gorm:query").Register("TestPreloadManyToManyCallbacks", func(_ *ormy.DB) {
 		atomic.AddInt64(&called, 1)
 	})
 

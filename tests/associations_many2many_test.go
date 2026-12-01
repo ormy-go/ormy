@@ -5,9 +5,9 @@ import (
 	"sync"
 	"testing"
 
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
-	. "gorm.io/gorm/utils/tests"
+	"github.com/ormy-go/ormy"
+	"github.com/ormy-go/ormy/clause"
+	. "github.com/ormy-go/ormy/utils/tests"
 )
 
 func TestMany2ManyAssociation(t *testing.T) {
@@ -343,7 +343,7 @@ func TestDuplicateMany2ManyAssociation(t *testing.T) {
 	}}
 	users := []*User{&user1, &user2}
 	var err error
-	err = DB.Session(&gorm.Session{FullSaveAssociations: true}).Save(users).Error
+	err = DB.Session(&ormy.Session{FullSaveAssociations: true}).Save(users).Error
 	AssertEqual(t, nil, err)
 
 	var findUser1 User
@@ -358,7 +358,7 @@ func TestDuplicateMany2ManyAssociation(t *testing.T) {
 }
 
 func TestConcurrentMany2ManyAssociation(t *testing.T) {
-	db, err := OpenTestConnection(&gorm.Config{})
+	db, err := OpenTestConnection(&ormy.Config{})
 	if err != nil {
 		t.Fatalf("open test connection failed, err: %+v", err)
 	}
@@ -410,7 +410,7 @@ func TestMany2ManyDuplicateBelongsToAssociation(t *testing.T) {
 	}}
 	users := []*User{&user1, &user2}
 	var err error
-	err = DB.Session(&gorm.Session{FullSaveAssociations: true}).Save(users).Error
+	err = DB.Session(&ormy.Session{FullSaveAssociations: true}).Save(users).Error
 	AssertEqual(t, nil, err)
 
 	var findUser1 User

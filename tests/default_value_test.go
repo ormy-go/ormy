@@ -4,12 +4,12 @@ import (
 	"testing"
 	"time"
 
-	"gorm.io/gorm"
+	"github.com/ormy-go/ormy"
 )
 
 func TestDefaultValue(t *testing.T) {
 	type Harumph struct {
-		gorm.Model
+		ormy.Model
 		Email   string    `gorm:"not null;index:,unique"`
 		Name    string    `gorm:"notNull;default:foo"`
 		Name2   string    `gorm:"size:233;not null;default:'foo'"`

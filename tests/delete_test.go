@@ -4,9 +4,9 @@ import (
 	"errors"
 	"testing"
 
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
-	. "gorm.io/gorm/utils/tests"
+	"github.com/ormy-go/ormy"
+	"github.com/ormy-go/ormy/clause"
+	. "github.com/ormy-go/ormy/utils/tests"
 )
 
 func TestDelete(t *testing.T) {
@@ -27,7 +27,7 @@ func TestDelete(t *testing.T) {
 	}
 
 	var result User
-	if err := DB.Where("id = ?", users[1].ID).First(&result).Error; err == nil || !errors.Is(err, gorm.ErrRecordNotFound) {
+	if err := DB.Where("id = ?", users[1].ID).First(&result).Error; err == nil || !errors.Is(err, ormy.ErrRecordNotFound) {
 		t.Errorf("should returns record not found error, but got %v", err)
 	}
 
@@ -49,18 +49,18 @@ func TestDelete(t *testing.T) {
 		t.Errorf("errors happened when delete: %v", err)
 	}
 
-	if err := DB.Delete(&User{}).Error; err != gorm.ErrMissingWhereClause {
+	if err := DB.Delete(&User{}).Error; err != ormy.ErrMissingWhereClause {
 		t.Errorf("errors happened when delete: %v", err)
 	}
 
-	if err := DB.Where("id = ?", users[0].ID).First(&result).Error; err == nil || !errors.Is(err, gorm.ErrRecordNotFound) {
+	if err := DB.Where("id = ?", users[0].ID).First(&result).Error; err == nil || !errors.Is(err, ormy.ErrRecordNotFound) {
 		t.Errorf("should returns record not found error, but got %v", err)
 	}
 }
 
 func TestDeleteWithTable(t *testing.T) {
 	type UserWithDelete struct {
-		gorm.Model
+		ormy.Model
 		Name string
 	}
 
@@ -82,7 +82,7 @@ func TestDeleteWithTable(t *testing.T) {
 	}
 
 	var result2 UserWithDelete
-	if err := DB.Table("deleted_users").First(&result2, user.ID).Error; !errors.Is(err, gorm.ErrRecordNotFound) {
+	if err := DB.Table("deleted_users").First(&result2, user.ID).Error; !errors.Is(err, ormy.ErrRecordNotFound) {
 		t.Errorf("should raise record not found error, but got error %v", err)
 	}
 
@@ -96,7 +96,7 @@ func TestDeleteWithTable(t *testing.T) {
 	}
 
 	var result4 UserWithDelete
-	if err := DB.Table("deleted_users").Unscoped().First(&result4, user.ID).Error; !errors.Is(err, gorm.ErrRecordNotFound) {
+	if err := DB.Table("deleted_users").Unscoped().First(&result4, user.ID).Error; !errors.Is(err, ormy.ErrRecordNotFound) {
 		t.Errorf("should raise record not found error, but got error %v", err)
 	}
 }
@@ -108,23 +108,23 @@ func TestInlineCondDelete(t *testing.T) {
 
 	if DB.Delete(&User{}, user1.ID).Error != nil {
 		t.Errorf("No error should happen when delete a record")
-	} else if err := DB.Where("name = ?", user1.Name).First(&User{}).Error; !errors.Is(err, gorm.ErrRecordNotFound) {
+	} else if err := DB.Where("name = ?", user1.Name).First(&User{}).Error; !errors.Is(err, ormy.ErrRecordNotFound) {
 		t.Errorf("User can't be found after delete")
 	}
 
 	if err := DB.Delete(&User{}, "name = ?", user2.Name).Error; err != nil {
 		t.Errorf("No error should happen when delete a record, err=%s", err)
-	} else if err := DB.Where("name = ?", user2.Name).First(&User{}).Error; !errors.Is(err, gorm.ErrRecordNotFound) {
+	} else if err := DB.Where("name = ?", user2.Name).First(&User{}).Error; !errors.Is(err, ormy.ErrRecordNotFound) {
 		t.Errorf("User can't be found after delete")
 	}
 }
 
 func TestBlockGlobalDelete(t *testing.T) {
-	if err := DB.Delete(&User{}).Error; err == nil || !errors.Is(err, gorm.ErrMissingWhereClause) {
+	if err := DB.Delete(&User{}).Error; err == nil || !errors.Is(err, ormy.ErrMissingWhereClause) {
 		t.Errorf("should returns missing WHERE clause while deleting error")
 	}
 
-	if err := DB.Session(&gorm.Session{AllowGlobalUpdate: true}).Delete(&User{}).Error; err != nil {
+	if err := DB.Session(&ormy.Session{AllowGlobalUpdate: true}).Delete(&User{}).Error; err != nil {
 		t.Errorf("should returns no error while enable global update, but got err %v", err)
 	}
 }

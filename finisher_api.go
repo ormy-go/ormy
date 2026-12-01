@@ -1,4 +1,4 @@
-package gorm
+package ormy
 
 import (
 	"context"
@@ -9,10 +9,10 @@ import (
 	"reflect"
 	"strings"
 
-	"gorm.io/gorm/clause"
-	"gorm.io/gorm/logger"
-	"gorm.io/gorm/schema"
-	"gorm.io/gorm/utils"
+	"github.com/ormy-go/ormy/clause"
+	"github.com/ormy-go/ormy/logger"
+	"github.com/ormy-go/ormy/schema"
+	"github.com/ormy-go/ormy/utils"
 )
 
 // Create inserts value, returning the inserted data's primary key in value's id

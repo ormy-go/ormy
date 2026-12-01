@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
-	"gorm.io/gorm/utils"
-	. "gorm.io/gorm/utils/tests"
+	"github.com/ormy-go/ormy"
+	"github.com/ormy-go/ormy/clause"
+	"github.com/ormy-go/ormy/utils"
+	. "github.com/ormy-go/ormy/utils/tests"
 )
 
 func TestUpdate(t *testing.T) {
@@ -175,7 +175,7 @@ func TestUpdates(t *testing.T) {
 	}
 
 	// update with gorm exprs
-	if err := DB.Model(&user3).Updates(map[string]interface{}{"age": gorm.Expr("age + ?", 100)}).Error; err != nil {
+	if err := DB.Model(&user3).Updates(map[string]interface{}{"age": ormy.Expr("age + ?", 100)}).Error; err != nil {
 		t.Errorf("Not error should happen when updating with gorm expr, but got %v", err)
 	}
 	var user4 User
@@ -219,7 +219,7 @@ func TestUpdateColumn(t *testing.T) {
 		t.Errorf("user 2's name should be updated, but got %v", users[1].Age)
 	}
 
-	DB.Model(users[1]).UpdateColumn("age", gorm.Expr("age + 100 - 50"))
+	DB.Model(users[1]).UpdateColumn("age", ormy.Expr("age + 100 - 50"))
 	var user3 User
 	DB.First(&user3, users[1].ID)
 
@@ -242,11 +242,11 @@ func TestUpdateColumn(t *testing.T) {
 }
 
 func TestBlockGlobalUpdate(t *testing.T) {
-	if err := DB.Model(&User{}).Update("name", "jinzhu").Error; err == nil || !errors.Is(err, gorm.ErrMissingWhereClause) {
+	if err := DB.Model(&User{}).Update("name", "jinzhu").Error; err == nil || !errors.Is(err, ormy.ErrMissingWhereClause) {
 		t.Errorf("should returns missing WHERE clause while updating error, got err %v", err)
 	}
 
-	if err := DB.Session(&gorm.Session{AllowGlobalUpdate: true}).Model(&User{}).Update("name", "jinzhu").Error; err != nil {
+	if err := DB.Session(&ormy.Session{AllowGlobalUpdate: true}).Model(&User{}).Update("name", "jinzhu").Error; err != nil {
 		t.Errorf("should returns no error while enable global update, but got err %v", err)
 	}
 }
@@ -367,7 +367,7 @@ func TestWithUpdateWithInvalidMap(t *testing.T) {
 	user := *GetUser("update_with_invalid_map", Config{})
 	DB.Create(&user)
 
-	if err := DB.Model(&user).Updates(map[string]string{"name": "jinzhu"}).Error; !errors.Is(err, gorm.ErrInvalidData) {
+	if err := DB.Model(&user).Updates(map[string]string{"name": "jinzhu"}).Error; !errors.Is(err, ormy.ErrInvalidData) {
 		t.Errorf("should returns error for unsupported updating data")
 	}
 }
@@ -676,13 +676,13 @@ func TestSave(t *testing.T) {
 		t.Fatalf("user2's updated at should be changed after reload, expects: %+v, got: %+v", user2UpdatedAt, user2.UpdatedAt)
 	}
 
-	dryDB := DB.Session(&gorm.Session{DryRun: true})
+	dryDB := DB.Session(&ormy.Session{DryRun: true})
 	stmt := dryDB.Save(&user).Statement
 	if !regexp.MustCompile(`.users.\..deleted_at. IS NULL`).MatchString(stmt.SQL.String()) {
 		t.Fatalf("invalid updating SQL, got %v", stmt.SQL.String())
 	}
 
-	dryDB = DB.Session(&gorm.Session{DryRun: true})
+	dryDB = DB.Session(&ormy.Session{DryRun: true})
 	stmt = dryDB.Unscoped().Save(&user).Statement
 	if !regexp.MustCompile(`WHERE .id. = [^ ]+$`).MatchString(stmt.SQL.String()) {
 		t.Fatalf("invalid updating SQL, got %v", stmt.SQL.String())
@@ -706,7 +706,7 @@ func TestSave(t *testing.T) {
 	}
 
 	if err := DB.Model(User{Model: user3.Model}).Save(&struct {
-		gorm.Model
+		ormy.Model
 		Placeholder string
 		Name        string
 	}{
@@ -784,11 +784,11 @@ func TestUpdateReturning(t *testing.T) {
 		t.Errorf("failed to return updated data, got %v", results)
 	}
 
-	if err := DB.Model(&results[0]).Updates(map[string]interface{}{"age": gorm.Expr("age + ?", 100)}).Error; err != nil {
+	if err := DB.Model(&results[0]).Updates(map[string]interface{}{"age": ormy.Expr("age + ?", 100)}).Error; err != nil {
 		t.Errorf("Not error should happen when updating with gorm expr, but got %v", err)
 	}
 
-	if err := DB.Model(&results[1]).Clauses(clause.Returning{Columns: []clause.Column{{Name: "age"}}}).Updates(map[string]interface{}{"age": gorm.Expr("age + ?", 100)}).Error; err != nil {
+	if err := DB.Model(&results[1]).Clauses(clause.Returning{Columns: []clause.Column{{Name: "age"}}}).Updates(map[string]interface{}{"age": ormy.Expr("age + ?", 100)}).Error; err != nil {
 		t.Errorf("Not error should happen when updating with gorm expr, but got %v", err)
 	}
 
@@ -816,7 +816,7 @@ type TokenOwner struct {
 	Token Token `gorm:"foreignKey:UserID"`
 }
 
-func (t *TokenOwner) BeforeSave(tx *gorm.DB) error {
+func (t *TokenOwner) BeforeSave(tx *ormy.DB) error {
 	t.Name += "_name"
 	return nil
 }
@@ -826,7 +826,7 @@ type Token struct {
 	Content string `gorm:"type:varchar(100)"`
 }
 
-func (t *Token) BeforeSave(tx *gorm.DB) error {
+func (t *Token) BeforeSave(tx *ormy.DB) error {
 	t.Content += "_encrypted"
 	return nil
 }
@@ -837,8 +837,8 @@ func TestSaveWithHooks(t *testing.T) {
 
 	saveTokenOwner := func(owner *TokenOwner) (*TokenOwner, error) {
 		var newOwner TokenOwner
-		if err := DB.Transaction(func(tx *gorm.DB) error {
-			if err := tx.Session(&gorm.Session{FullSaveAssociations: true}).Save(owner).Error; err != nil {
+		if err := DB.Transaction(func(tx *ormy.DB) error {
+			if err := tx.Session(&ormy.Session{FullSaveAssociations: true}).Save(owner).Error; err != nil {
 				return err
 			}
 			if err := tx.Preload("Token").First(&newOwner, owner.ID).Error; err != nil {
@@ -916,7 +916,7 @@ func TestUpdateFrom(t *testing.T) {
 		t.Errorf("user's name should be updated")
 	}
 
-	if rowsAffected := DB.Model(&User{}).Clauses(clause.From{Tables: []clause.Table{{Name: "accounts"}}}).Where("accounts.user_id = users.id AND accounts.number IN ? AND accounts.deleted_at IS NULL", []string{users[0].Account.Number, users[1].Account.Number}).Update("name", gorm.Expr("accounts.number")).RowsAffected; rowsAffected != 2 {
+	if rowsAffected := DB.Model(&User{}).Clauses(clause.From{Tables: []clause.Table{{Name: "accounts"}}}).Where("accounts.user_id = users.id AND accounts.number IN ? AND accounts.deleted_at IS NULL", []string{users[0].Account.Number, users[1].Account.Number}).Update("name", ormy.Expr("accounts.number")).RowsAffected; rowsAffected != 2 {
 		t.Errorf("should update two records, but got %v", rowsAffected)
 	}
 

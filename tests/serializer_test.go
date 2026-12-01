@@ -9,13 +9,13 @@ import (
 	"testing"
 	"time"
 
-	"gorm.io/gorm"
-	"gorm.io/gorm/schema"
-	. "gorm.io/gorm/utils/tests"
+	"github.com/ormy-go/ormy"
+	"github.com/ormy-go/ormy/schema"
+	. "github.com/ormy-go/ormy/utils/tests"
 )
 
 type SerializerStruct struct {
-	gorm.Model
+	ormy.Model
 	Name                   []byte                 `gorm:"json"`
 	Roles                  Roles                  `gorm:"serializer:json"`
 	Roles2                 *Roles                 `gorm:"serializer:json"`
@@ -29,7 +29,7 @@ type SerializerStruct struct {
 }
 
 type SerializerPostgresStruct struct {
-	gorm.Model
+	ormy.Model
 	Name                   []byte                 `gorm:"json"`
 	Roles                  Roles                  `gorm:"serializer:json"`
 	Roles2                 *Roles                 `gorm:"serializer:json"`
@@ -231,7 +231,7 @@ func TestSerializerAssignFirstOrCreate(t *testing.T) {
 // Test for: panic when serializer field with any type is nil
 func TestSerializerWithAnyType(t *testing.T) {
 	type ProductWithAny struct {
-		gorm.Model
+		ormy.Model
 		Name string
 		Data any `gorm:"serializer:json"`
 	}

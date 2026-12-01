@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"gorm.io/gorm/internal/lru"
+	"github.com/ormy-go/ormy/internal/lru"
 )
 
 func TestLRU_Add_ExistingKey_UpdatesValueAndExpiresAt(t *testing.T) {

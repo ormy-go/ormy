@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"gorm.io/gorm"
+	"github.com/ormy-go/ormy"
 )
 
 func assertCallbacks(v interface{}, fnames []string) (result bool, msg string) {
@@ -33,12 +33,12 @@ func getFuncName(fc interface{}) string {
 	return fnames[len(fnames)-1]
 }
 
-func c1(*gorm.DB) {}
-func c2(*gorm.DB) {}
-func c3(*gorm.DB) {}
-func c4(*gorm.DB) {}
-func c5(*gorm.DB) {}
-func c6(*gorm.DB) {}
+func c1(*ormy.DB) {}
+func c2(*ormy.DB) {}
+func c3(*ormy.DB) {}
+func c4(*ormy.DB) {}
+func c5(*ormy.DB) {}
+func c6(*ormy.DB) {}
 
 func TestCallbacks(t *testing.T) {
 	type callback struct {
@@ -48,8 +48,8 @@ func TestCallbacks(t *testing.T) {
 		remove  bool
 		replace bool
 		err     string
-		match   func(*gorm.DB) bool
-		h       func(*gorm.DB)
+		match   func(*ormy.DB) bool
+		h       func(*ormy.DB)
 	}
 
 	datas := []struct {
@@ -112,7 +112,7 @@ func TestCallbacks(t *testing.T) {
 	}
 
 	for idx, data := range datas {
-		db, err := gorm.Open(nil, nil)
+		db, err := ormy.Open(nil, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -174,7 +174,7 @@ func TestCallbacks(t *testing.T) {
 }
 
 func TestPluginCallbacks(t *testing.T) {
-	db, _ := gorm.Open(nil, nil)
+	db, _ := ormy.Open(nil, nil)
 	createCallback := db.Callback().Create()
 
 	createCallback.Before("*").Register("plugin_1_fn1", c1)
@@ -208,7 +208,7 @@ func TestPluginCallbacks(t *testing.T) {
 }
 
 func TestCallbacksGet(t *testing.T) {
-	db, _ := gorm.Open(nil, nil)
+	db, _ := ormy.Open(nil, nil)
 	createCallback := db.Callback().Create()
 
 	createCallback.Before("*").Register("c1", c1)
@@ -223,7 +223,7 @@ func TestCallbacksGet(t *testing.T) {
 }
 
 func TestCallbacksRemove(t *testing.T) {
-	db, _ := gorm.Open(nil, nil)
+	db, _ := ormy.Open(nil, nil)
 	createCallback := db.Callback().Create()
 
 	createCallback.Before("*").Register("c1", c1)

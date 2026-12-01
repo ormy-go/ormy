@@ -1,11 +1,11 @@
 package tests
 
 import (
-	"gorm.io/gorm"
-	"gorm.io/gorm/callbacks"
-	"gorm.io/gorm/clause"
-	"gorm.io/gorm/logger"
-	"gorm.io/gorm/schema"
+	"github.com/ormy-go/ormy"
+	"github.com/ormy-go/ormy/callbacks"
+	"github.com/ormy-go/ormy/clause"
+	"github.com/ormy-go/ormy/logger"
+	"github.com/ormy-go/ormy/schema"
 )
 
 type DummyDialector struct {
@@ -16,7 +16,7 @@ func (DummyDialector) Name() string {
 	return "dummy"
 }
 
-func (DummyDialector) Initialize(db *gorm.DB) error {
+func (DummyDialector) Initialize(db *ormy.DB) error {
 	callbacks.RegisterDefaultCallbacks(db, &callbacks.Config{
 		CreateClauses:        []string{"INSERT", "VALUES", "ON CONFLICT", "RETURNING"},
 		UpdateClauses:        []string{"UPDATE", "SET", "WHERE", "RETURNING"},
@@ -31,11 +31,11 @@ func (DummyDialector) DefaultValueOf(field *schema.Field) clause.Expression {
 	return clause.Expr{SQL: "DEFAULT"}
 }
 
-func (DummyDialector) Migrator(*gorm.DB) gorm.Migrator {
+func (DummyDialector) Migrator(*ormy.DB) ormy.Migrator {
 	return nil
 }
 
-func (DummyDialector) BindVarTo(writer clause.Writer, stmt *gorm.Statement, v interface{}) {
+func (DummyDialector) BindVarTo(writer clause.Writer, stmt *ormy.Statement, v interface{}) {
 	writer.WriteByte('?')
 }
 

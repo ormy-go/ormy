@@ -5,8 +5,8 @@ import (
 	"sort"
 	"testing"
 
-	"gorm.io/gorm"
-	. "gorm.io/gorm/utils/tests"
+	"github.com/ormy-go/ormy"
+	. "github.com/ormy-go/ormy/utils/tests"
 )
 
 type Blog struct {
@@ -42,7 +42,7 @@ func TestManyToManyWithMultiPrimaryKeys(t *testing.T) {
 	}
 
 	if name := DB.Dialector.Name(); name == "postgres" || name == "mysql" || name == "gaussdb" {
-		stmt := gorm.Statement{DB: DB}
+		stmt := ormy.Statement{DB: DB}
 		stmt.Parse(&Blog{})
 		stmt.Schema.LookUpField("ID").Unique = true
 		stmt.Parse(&Tag{})

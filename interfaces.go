@@ -1,11 +1,11 @@
-package gorm
+package ormy
 
 import (
 	"context"
 	"database/sql"
 
-	"gorm.io/gorm/clause"
-	"gorm.io/gorm/schema"
+	"github.com/ormy-go/ormy/clause"
+	"github.com/ormy-go/ormy/schema"
 )
 
 // Dialector GORM database dialector

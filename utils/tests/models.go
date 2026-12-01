@@ -4,7 +4,7 @@ import (
 	"database/sql"
 	"time"
 
-	"gorm.io/gorm"
+	"github.com/ormy-go/ormy"
 )
 
 // User has one `Account` (has one), many `Pets` (has many) and `Toys` (has many - polymorphic)
@@ -13,7 +13,7 @@ import (
 // His pet also has one Toy (has one - polymorphic)
 // NamedPet is a reference to a named `Pet` (has one)
 type User struct {
-	gorm.Model
+	ormy.Model
 	Name      string
 	Age       uint
 	Birthday  *time.Time
@@ -33,27 +33,27 @@ type User struct {
 }
 
 type Account struct {
-	gorm.Model
+	ormy.Model
 	UserID sql.NullInt64
 	Number string
 }
 
 type Pet struct {
-	gorm.Model
+	ormy.Model
 	UserID *uint
 	Name   string
 	Toy    Toy `gorm:"polymorphic:Owner;"`
 }
 
 type Toy struct {
-	gorm.Model
+	ormy.Model
 	Name      string
 	OwnerID   string
 	OwnerType string
 }
 
 type Tools struct {
-	gorm.Model
+	ormy.Model
 	Name     string
 	CustomID string
 	Type     string
@@ -83,21 +83,21 @@ type CouponProduct struct {
 }
 
 type Order struct {
-	gorm.Model
+	ormy.Model
 	Num      string
 	Coupon   *Coupon
 	CouponID string
 }
 
 type Parent struct {
-	gorm.Model
+	ormy.Model
 	FavChildID uint
 	FavChild   *Child
 	Children   []*Child
 }
 
 type Child struct {
-	gorm.Model
+	ormy.Model
 	Name     string
 	ParentID *uint
 	Parent   *Parent

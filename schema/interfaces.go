@@ -1,7 +1,7 @@
 package schema
 
 import (
-	"gorm.io/gorm/clause"
+	"github.com/ormy-go/ormy/clause"
 )
 
 // ConstraintInterface database constraint interface

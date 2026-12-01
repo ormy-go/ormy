@@ -2,7 +2,7 @@
 package callbacks
 
 import (
-	"gorm.io/gorm"
+	"github.com/ormy-go/ormy"
 )
 
 var (
@@ -20,8 +20,8 @@ type Config struct {
 	DeleteClauses        []string
 }
 
-func RegisterDefaultCallbacks(db *gorm.DB, config *Config) {
-	enableTransaction := func(db *gorm.DB) bool {
+func RegisterDefaultCallbacks(db *ormy.DB, config *Config) {
+	enableTransaction := func(db *ormy.DB) bool {
 		return !db.SkipDefaultTransaction
 	}
 

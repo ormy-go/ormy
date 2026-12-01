@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
-	. "gorm.io/gorm/utils/tests"
+	"github.com/ormy-go/ormy"
+	"github.com/ormy-go/ormy/clause"
+	. "github.com/ormy-go/ormy/utils/tests"
 )
 
 func TestScannerValuer(t *testing.T) {
@@ -141,7 +141,7 @@ func TestInvalidValuer(t *testing.T) {
 }
 
 type ScannerValuerStruct struct {
-	gorm.Model
+	ormy.Model
 	Name             sql.NullString
 	Gender           *sql.NullString
 	Age              sql.NullInt64
@@ -318,7 +318,7 @@ func (point Point) GormDataType() string {
 	return "geo"
 }
 
-func (point Point) GormValue(ctx context.Context, db *gorm.DB) clause.Expr {
+func (point Point) GormValue(ctx context.Context, db *ormy.DB) clause.Expr {
 	return clause.Expr{
 		SQL:  "ST_PointFromText(?)",
 		Vars: []interface{}{fmt.Sprintf("POINT(%d %d)", point.X, point.Y)},
@@ -331,7 +331,7 @@ func TestGORMValuer(t *testing.T) {
 		Point Point
 	}
 
-	dryRunDB := DB.Session(&gorm.Session{DryRun: true})
+	dryRunDB := DB.Session(&ormy.Session{DryRun: true})
 
 	stmt := dryRunDB.Create(&UserWithPoint{
 		Name:  "jinzhu",
@@ -376,7 +376,7 @@ func TestGORMValuer(t *testing.T) {
 		t.Errorf("generated vars is not equal, got %v", stmt.Vars)
 	}
 
-	stmt = dryRunDB.Session(&gorm.Session{
+	stmt = dryRunDB.Session(&ormy.Session{
 		AllowGlobalUpdate: true,
 	}).Model(&UserWithPoint{}).Updates(UserWithPoint{
 		Name:  "jinzhu",

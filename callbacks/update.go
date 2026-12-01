@@ -4,13 +4,13 @@ import (
 	"reflect"
 	"sort"
 
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
-	"gorm.io/gorm/schema"
-	"gorm.io/gorm/utils"
+	"github.com/ormy-go/ormy"
+	"github.com/ormy-go/ormy/clause"
+	"github.com/ormy-go/ormy/schema"
+	"github.com/ormy-go/ormy/utils"
 )
 
-func SetupUpdateReflectValue(db *gorm.DB) {
+func SetupUpdateReflectValue(db *ormy.DB) {
 	if db.Error == nil && db.Statement.Schema != nil {
 		if !db.Statement.ReflectValue.CanAddr() || db.Statement.Model != db.Statement.Dest {
 			db.Statement.ReflectValue = reflect.ValueOf(db.Statement.Model)
@@ -30,9 +30,9 @@ func SetupUpdateReflectValue(db *gorm.DB) {
 }
 
 // BeforeUpdate before update hooks
-func BeforeUpdate(db *gorm.DB) {
+func BeforeUpdate(db *ormy.DB) {
 	if db.Error == nil && db.Statement.Schema != nil && !db.Statement.SkipHooks && (db.Statement.Schema.BeforeSave || db.Statement.Schema.BeforeUpdate) {
-		callMethod(db, func(value interface{}, tx *gorm.DB) (called bool) {
+		callMethod(db, func(value interface{}, tx *ormy.DB) (called bool) {
 			if db.Statement.Schema.BeforeSave {
 				if i, ok := value.(BeforeSaveInterface); ok {
 					called = true
@@ -53,10 +53,10 @@ func BeforeUpdate(db *gorm.DB) {
 }
 
 // Update update hook
-func Update(config *Config) func(db *gorm.DB) {
+func Update(config *Config) func(db *ormy.DB) {
 	supportReturning := utils.Contains(config.UpdateClauses, "RETURNING")
 
-	return func(db *gorm.DB) {
+	return func(db *ormy.DB) {
 		if db.Error != nil {
 			return
 		}
@@ -95,7 +95,7 @@ func Update(config *Config) func(db *gorm.DB) {
 
 					dest := db.Statement.Dest
 					db.Statement.Dest = db.Statement.ReflectValue.Addr().Interface()
-					gorm.Scan(rows, db, mode)
+					ormy.Scan(rows, db, mode)
 					db.Statement.Dest = dest
 
 					if db.Statement.Result != nil {
@@ -119,9 +119,9 @@ func Update(config *Config) func(db *gorm.DB) {
 }
 
 // AfterUpdate after update hooks
-func AfterUpdate(db *gorm.DB) {
+func AfterUpdate(db *ormy.DB) {
 	if db.Error == nil && db.Statement.Schema != nil && !db.Statement.SkipHooks && (db.Statement.Schema.AfterSave || db.Statement.Schema.AfterUpdate) {
-		callMethod(db, func(value interface{}, tx *gorm.DB) (called bool) {
+		callMethod(db, func(value interface{}, tx *ormy.DB) (called bool) {
 			if db.Statement.Schema.AfterUpdate {
 				if i, ok := value.(AfterUpdateInterface); ok {
 					called = true
@@ -142,7 +142,7 @@ func AfterUpdate(db *gorm.DB) {
 }
 
 // ConvertToAssignments convert to update assignments
-func ConvertToAssignments(stmt *gorm.Statement) (set clause.Set) {
+func ConvertToAssignments(stmt *ormy.Statement) (set clause.Set) {
 	var (
 		selectColumns, restricted = stmt.SelectAndOmitColumns(false, true)
 		assignValue               func(field *schema.Field, value interface{})
@@ -214,7 +214,7 @@ func ConvertToAssignments(stmt *gorm.Statement) (set clause.Set) {
 
 		for _, k := range keys {
 			kv := value[k]
-			if _, ok := kv.(*gorm.DB); ok {
+			if _, ok := kv.(*ormy.DB); ok {
 				kv = []interface{}{kv}
 			}
 
@@ -263,7 +263,7 @@ func ConvertToAssignments(stmt *gorm.Statement) (set clause.Set) {
 		var isDiffSchema bool
 		if !updatingValue.CanAddr() || stmt.Dest != stmt.Model {
 			// different schema
-			updatingStmt := &gorm.Statement{DB: stmt.DB}
+			updatingStmt := &ormy.Statement{DB: stmt.DB}
 			if err := updatingStmt.Parse(stmt.Dest); err == nil {
 				updatingSchema = updatingStmt.Schema
 				isDiffSchema = true
@@ -310,7 +310,7 @@ func ConvertToAssignments(stmt *gorm.Statement) (set clause.Set) {
 				}
 			}
 		default:
-			stmt.AddError(gorm.ErrInvalidData)
+			stmt.AddError(ormy.ErrInvalidData)
 		}
 	}
 

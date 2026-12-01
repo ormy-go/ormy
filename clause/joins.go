@@ -1,6 +1,6 @@
 package clause
 
-import "gorm.io/gorm/utils"
+import "github.com/ormy-go/ormy/utils"
 
 type JoinType string
 

@@ -5,16 +5,16 @@ import (
 	"reflect"
 	"strings"
 
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
-	"gorm.io/gorm/schema"
-	"gorm.io/gorm/utils"
+	"github.com/ormy-go/ormy"
+	"github.com/ormy-go/ormy/clause"
+	"github.com/ormy-go/ormy/schema"
+	"github.com/ormy-go/ormy/utils"
 )
 
 // BeforeCreate before create hooks
-func BeforeCreate(db *gorm.DB) {
+func BeforeCreate(db *ormy.DB) {
 	if db.Error == nil && db.Statement.Schema != nil && !db.Statement.SkipHooks && (db.Statement.Schema.BeforeSave || db.Statement.Schema.BeforeCreate) {
-		callMethod(db, func(value interface{}, tx *gorm.DB) (called bool) {
+		callMethod(db, func(value interface{}, tx *ormy.DB) (called bool) {
 			if db.Statement.Schema.BeforeSave {
 				if i, ok := value.(BeforeSaveInterface); ok {
 					called = true
@@ -34,10 +34,10 @@ func BeforeCreate(db *gorm.DB) {
 }
 
 // Create create hook
-func Create(config *Config) func(db *gorm.DB) {
+func Create(config *Config) func(db *ormy.DB) {
 	supportReturning := utils.Contains(config.CreateClauses, "RETURNING")
 
-	return func(db *gorm.DB) {
+	return func(db *ormy.DB) {
 		if db.Error != nil {
 			return
 		}
@@ -82,9 +82,9 @@ func Create(config *Config) func(db *gorm.DB) {
 			if c, ok := db.Statement.Clauses["ON CONFLICT"]; ok {
 				onConflict, _ := c.Expression.(clause.OnConflict)
 				if onConflict.DoNothing {
-					mode |= gorm.ScanOnConflictDoNothing
+					mode |= ormy.ScanOnConflictDoNothing
 				} else if len(onConflict.DoUpdates) > 0 || onConflict.UpdateAll {
-					mode |= gorm.ScanUpdate
+					mode |= ormy.ScanUpdate
 				}
 			}
 
@@ -95,7 +95,7 @@ func Create(config *Config) func(db *gorm.DB) {
 				defer func() {
 					db.AddError(rows.Close())
 				}()
-				gorm.Scan(rows, db, mode)
+				ormy.Scan(rows, db, mode)
 
 				if db.Statement.Result != nil {
 					db.Statement.Result.RowsAffected = db.RowsAffected
@@ -220,9 +220,9 @@ func Create(config *Config) func(db *gorm.DB) {
 }
 
 // AfterCreate after create hooks
-func AfterCreate(db *gorm.DB) {
+func AfterCreate(db *ormy.DB) {
 	if db.Error == nil && db.Statement.Schema != nil && !db.Statement.SkipHooks && (db.Statement.Schema.AfterSave || db.Statement.Schema.AfterCreate) {
-		callMethod(db, func(value interface{}, tx *gorm.DB) (called bool) {
+		callMethod(db, func(value interface{}, tx *ormy.DB) (called bool) {
 			if db.Statement.Schema.AfterCreate {
 				if i, ok := value.(AfterCreateInterface); ok {
 					called = true
@@ -242,7 +242,7 @@ func AfterCreate(db *gorm.DB) {
 }
 
 // ConvertToCreateValues convert to create values
-func ConvertToCreateValues(stmt *gorm.Statement) (values clause.Values) {
+func ConvertToCreateValues(stmt *ormy.Statement) (values clause.Values) {
 	curTime := stmt.DB.NowFunc()
 
 	switch value := stmt.Dest.(type) {
@@ -276,7 +276,7 @@ func ConvertToCreateValues(stmt *gorm.Statement) (values clause.Values) {
 		case reflect.Slice, reflect.Array:
 			rValLen := stmt.ReflectValue.Len()
 			if rValLen == 0 {
-				stmt.AddError(gorm.ErrEmptySlice)
+				stmt.AddError(ormy.ErrEmptySlice)
 				return
 			}
 
@@ -288,7 +288,7 @@ func ConvertToCreateValues(stmt *gorm.Statement) (values clause.Values) {
 			for i := 0; i < rValLen; i++ {
 				rv := reflect.Indirect(stmt.ReflectValue.Index(i))
 				if !rv.IsValid() {
-					stmt.AddError(fmt.Errorf("slice data #%v is invalid: %w", i, gorm.ErrInvalidData))
+					stmt.AddError(fmt.Errorf("slice data #%v is invalid: %w", i, ormy.ErrInvalidData))
 					return
 				}
 
@@ -360,7 +360,7 @@ func ConvertToCreateValues(stmt *gorm.Statement) (values clause.Values) {
 				}
 			}
 		default:
-			stmt.AddError(gorm.ErrInvalidData)
+			stmt.AddError(ormy.ErrInvalidData)
 		}
 	}
 

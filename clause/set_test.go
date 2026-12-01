@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"gorm.io/gorm/clause"
+	"github.com/ormy-go/ormy/clause"
 )
 
 // Compile-time assertions that types implement clause.Assigner

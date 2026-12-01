@@ -3,8 +3,8 @@ package tests_test
 import (
 	"testing"
 
-	"gorm.io/gorm"
-	. "gorm.io/gorm/utils/tests"
+	"github.com/ormy-go/ormy"
+	. "github.com/ormy-go/ormy/utils/tests"
 )
 
 func TestUpdateBelongsTo(t *testing.T) {
@@ -34,7 +34,7 @@ func TestUpdateBelongsTo(t *testing.T) {
 	DB.Preload("Company").Preload("Manager").Find(&user3, "id = ?", user.ID)
 	CheckUser(t, user2, user3)
 
-	if err := DB.Session(&gorm.Session{FullSaveAssociations: true}).Save(&user).Error; err != nil {
+	if err := DB.Session(&ormy.Session{FullSaveAssociations: true}).Save(&user).Error; err != nil {
 		t.Fatalf("errors happened when update: %v", err)
 	}
 
@@ -44,7 +44,7 @@ func TestUpdateBelongsTo(t *testing.T) {
 
 	user.Company.Name += "new2"
 	user.Manager.Name += "new2"
-	if err := DB.Session(&gorm.Session{FullSaveAssociations: true}).Select("`Company`").Save(&user).Error; err != nil {
+	if err := DB.Session(&ormy.Session{FullSaveAssociations: true}).Select("`Company`").Save(&user).Error; err != nil {
 		t.Fatalf("errors happened when update: %v", err)
 	}
 

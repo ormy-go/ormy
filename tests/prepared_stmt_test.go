@@ -7,14 +7,14 @@ import (
 	"testing"
 	"time"
 
-	"gorm.io/gorm"
-	. "gorm.io/gorm/utils/tests"
+	"github.com/ormy-go/ormy"
+	. "github.com/ormy-go/ormy/utils/tests"
 )
 
 func TestPreparedStmt(t *testing.T) {
-	tx := DB.Session(&gorm.Session{PrepareStmt: true})
+	tx := DB.Session(&ormy.Session{PrepareStmt: true})
 
-	if _, ok := tx.ConnPool.(*gorm.PreparedStmtDB); !ok {
+	if _, ok := tx.ConnPool.(*ormy.PreparedStmtDB); !ok {
 		t.Fatalf("should assign PreparedStatement Manager back to database when using PrepareStmt mode")
 	}
 
@@ -54,7 +54,7 @@ func TestPreparedStmt(t *testing.T) {
 }
 
 func TestPreparedStmtFromTransaction(t *testing.T) {
-	db := DB.Session(&gorm.Session{PrepareStmt: true, SkipDefaultTransaction: true})
+	db := DB.Session(&ormy.Session{PrepareStmt: true, SkipDefaultTransaction: true})
 
 	tx := db.Begin()
 	defer func() {
@@ -92,7 +92,7 @@ func TestPreparedStmtFromTransaction(t *testing.T) {
 }
 
 func TestPreparedStmtLruFromTransaction(t *testing.T) {
-	db, _ := OpenTestConnection(&gorm.Config{PrepareStmt: true, PrepareStmtMaxSize: 10, PrepareStmtTTL: 20 * time.Second})
+	db, _ := OpenTestConnection(&ormy.Config{PrepareStmt: true, PrepareStmtMaxSize: 10, PrepareStmtTTL: 20 * time.Second})
 
 	tx := db.Begin()
 	defer func() {
@@ -128,10 +128,10 @@ func TestPreparedStmtLruFromTransaction(t *testing.T) {
 	}
 
 	tx2.Commit()
-	// Attempt to convert the connection pool of tx to the *gorm.PreparedStmtDB type.
+	// Attempt to convert the connection pool of tx to the *ormy.PreparedStmtDB type.
 	// If the conversion is successful, ok will be true and conn will be the converted object;
 	// otherwise, ok will be false and conn will be nil.
-	conn, ok := tx.ConnPool.(*gorm.PreparedStmtDB)
+	conn, ok := tx.ConnPool.(*ormy.PreparedStmtDB)
 	// Get the number of statement keys stored in the PreparedStmtDB.
 	lens := len(conn.Stmts.Keys())
 	// Check if the number of stored statement keys is 0.
@@ -142,7 +142,7 @@ func TestPreparedStmtLruFromTransaction(t *testing.T) {
 	}
 	// Wait for 40 seconds to give the statements in the cache enough time to expire.
 	time.Sleep(time.Second * 40)
-	// Assert whether the connection pool of tx is successfully converted to the *gorm.PreparedStmtDB type.
+	// Assert whether the connection pool of tx is successfully converted to the *ormy.PreparedStmtDB type.
 	AssertEqual(t, ok, true)
 	// Assert whether the number of statement keys stored in the PreparedStmtDB is 0 after 40 seconds.
 	// If it is not 0, it means the statements in the cache have not expired as expected.
@@ -151,13 +151,13 @@ func TestPreparedStmtLruFromTransaction(t *testing.T) {
 }
 
 func TestPreparedStmtDeadlock(t *testing.T) {
-	tx, err := OpenTestConnection(&gorm.Config{})
+	tx, err := OpenTestConnection(&ormy.Config{})
 	AssertEqual(t, err, nil)
 
 	sqlDB, _ := tx.DB()
 	sqlDB.SetMaxOpenConns(1)
 
-	tx = tx.Session(&gorm.Session{PrepareStmt: true})
+	tx = tx.Session(&ormy.Session{PrepareStmt: true})
 
 	wg := sync.WaitGroup{}
 	for i := 0; i < 100; i++ {
@@ -173,7 +173,7 @@ func TestPreparedStmtDeadlock(t *testing.T) {
 	}
 	wg.Wait()
 
-	conn, ok := tx.ConnPool.(*gorm.PreparedStmtDB)
+	conn, ok := tx.ConnPool.(*ormy.PreparedStmtDB)
 	AssertEqual(t, ok, true)
 	AssertEqual(t, len(conn.Stmts.Keys()), 2)
 	for _, stmt := range conn.Stmts.Keys() {
@@ -188,8 +188,8 @@ func TestPreparedStmtDeadlock(t *testing.T) {
 func TestPreparedStmtInTransaction(t *testing.T) {
 	user := User{Name: "jinzhu"}
 
-	if err := DB.Transaction(func(tx *gorm.DB) error {
-		tx.Session(&gorm.Session{PrepareStmt: true}).Create(&user)
+	if err := DB.Transaction(func(tx *ormy.DB) error {
+		tx.Session(&ormy.Session{PrepareStmt: true}).Create(&user)
 		return errors.New("test")
 	}); err == nil {
 		t.Error(err)
@@ -202,12 +202,12 @@ func TestPreparedStmtInTransaction(t *testing.T) {
 }
 
 func TestPreparedStmtClose(t *testing.T) {
-	tx := DB.Session(&gorm.Session{PrepareStmt: true})
+	tx := DB.Session(&ormy.Session{PrepareStmt: true})
 
 	user := *GetUser("prepared_stmt_close", Config{})
 	tx = tx.Create(&user)
 
-	pdb, ok := tx.ConnPool.(*gorm.PreparedStmtDB)
+	pdb, ok := tx.ConnPool.(*ormy.PreparedStmtDB)
 	if !ok {
 		t.Fatalf("should assign PreparedStatement Manager back to database when using PrepareStmt mode")
 	}
@@ -237,17 +237,17 @@ func isUsingClosedConnError(err error) bool {
 func TestPreparedStmtConcurrentClose(t *testing.T) {
 	name := "prepared_stmt_concurrent_close"
 	user := *GetUser(name, Config{})
-	createTx := DB.Session(&gorm.Session{}).Create(&user)
+	createTx := DB.Session(&ormy.Session{}).Create(&user)
 	if createTx.Error != nil {
 		t.Fatalf("failed to prepare record due to %s, test cannot be continue", createTx.Error)
 	}
 
 	// create a new connection to keep away from other tests
-	tx, err := OpenTestConnection(&gorm.Config{PrepareStmt: true})
+	tx, err := OpenTestConnection(&ormy.Config{PrepareStmt: true})
 	if err != nil {
 		t.Fatalf("failed to open test connection due to %s", err)
 	}
-	pdb, ok := tx.ConnPool.(*gorm.PreparedStmtDB)
+	pdb, ok := tx.ConnPool.(*ormy.PreparedStmtDB)
 	if !ok {
 		t.Fatalf("should assign PreparedStatement Manager back to database when using PrepareStmt mode")
 	}
@@ -264,7 +264,7 @@ func TestPreparedStmtConcurrentClose(t *testing.T) {
 
 		for j := 0; j < loopCount; j++ {
 			var tmp User
-			err := tx.Session(&gorm.Session{}).First(&tmp, id).Error
+			err := tx.Session(&ormy.Session{}).First(&tmp, id).Error
 			if err == nil || isUsingClosedConnError(err) {
 				continue
 			}

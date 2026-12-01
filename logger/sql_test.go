@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/jinzhu/now"
-	"gorm.io/gorm/logger"
+	"github.com/ormy-go/ormy/logger"
 )
 
 type JSON json.RawMessage

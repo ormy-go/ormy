@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"gorm.io/gorm"
-	"gorm.io/gorm/schema"
-	"gorm.io/gorm/utils/tests"
+	"github.com/ormy-go/ormy"
+	"github.com/ormy-go/ormy/schema"
+	"github.com/ormy-go/ormy/utils/tests"
 )
 
 func checkStructRelation(t *testing.T, data interface{}, relations ...Relation) {
@@ -22,12 +22,12 @@ func checkStructRelation(t *testing.T, data interface{}, relations ...Relation) 
 
 func TestBelongsToOverrideForeignKey(t *testing.T) {
 	type Profile struct {
-		gorm.Model
+		ormy.Model
 		Name string
 	}
 
 	type User struct {
-		gorm.Model
+		ormy.Model
 		Profile      Profile `gorm:"ForeignKey:ProfileRefer"`
 		ProfileRefer int
 	}
@@ -40,13 +40,13 @@ func TestBelongsToOverrideForeignKey(t *testing.T) {
 
 func TestBelongsToOverrideReferences(t *testing.T) {
 	type Profile struct {
-		gorm.Model
+		ormy.Model
 		Refer string
 		Name  string
 	}
 
 	type User struct {
-		gorm.Model
+		ormy.Model
 		Profile   Profile `gorm:"ForeignKey:ProfileID;References:Refer"`
 		ProfileID int
 	}
@@ -59,13 +59,13 @@ func TestBelongsToOverrideReferences(t *testing.T) {
 
 func TestBelongsToWithOnlyReferences(t *testing.T) {
 	type Profile struct {
-		gorm.Model
+		ormy.Model
 		Refer string
 		Name  string
 	}
 
 	type User struct {
-		gorm.Model
+		ormy.Model
 		Profile      Profile `gorm:"References:Refer"`
 		ProfileRefer int
 	}
@@ -78,13 +78,13 @@ func TestBelongsToWithOnlyReferences(t *testing.T) {
 
 func TestBelongsToWithOnlyReferences2(t *testing.T) {
 	type Profile struct {
-		gorm.Model
+		ormy.Model
 		Refer string
 		Name  string
 	}
 
 	type User struct {
-		gorm.Model
+		ormy.Model
 		Profile   Profile `gorm:"References:Refer"`
 		ProfileID int
 	}
@@ -125,7 +125,7 @@ func TestSelfReferentialBelongsToOverrideReferences(t *testing.T) {
 
 func TestBelongsToWithMixin(t *testing.T) {
 	type Profile struct {
-		gorm.Model
+		ormy.Model
 		Refer string
 		Name  string
 	}
@@ -136,7 +136,7 @@ func TestBelongsToWithMixin(t *testing.T) {
 	}
 
 	type User struct {
-		gorm.Model
+		ormy.Model
 		ProfileMixin
 	}
 
@@ -148,13 +148,13 @@ func TestBelongsToWithMixin(t *testing.T) {
 
 func TestHasOneOverrideForeignKey(t *testing.T) {
 	type Profile struct {
-		gorm.Model
+		ormy.Model
 		Name      string
 		UserRefer uint
 	}
 
 	type User struct {
-		gorm.Model
+		ormy.Model
 		Profile Profile `gorm:"ForeignKey:UserRefer"`
 	}
 
@@ -166,13 +166,13 @@ func TestHasOneOverrideForeignKey(t *testing.T) {
 
 func TestHasOneOverrideReferences(t *testing.T) {
 	type Profile struct {
-		gorm.Model
+		ormy.Model
 		Name   string
 		UserID uint
 	}
 
 	type User struct {
-		gorm.Model
+		ormy.Model
 		Refer   string
 		Profile Profile `gorm:"ForeignKey:UserID;References:Refer"`
 	}
@@ -185,12 +185,12 @@ func TestHasOneOverrideReferences(t *testing.T) {
 
 func TestHasOneOverrideReferences2(t *testing.T) {
 	type Profile struct {
-		gorm.Model
+		ormy.Model
 		Name string
 	}
 
 	type User struct {
-		gorm.Model
+		ormy.Model
 		ProfileID uint     `gorm:"column:profile_id"`
 		Profile   *Profile `gorm:"foreignKey:ID;references:ProfileID"`
 	}
@@ -203,13 +203,13 @@ func TestHasOneOverrideReferences2(t *testing.T) {
 
 func TestHasOneWithOnlyReferences(t *testing.T) {
 	type Profile struct {
-		gorm.Model
+		ormy.Model
 		Name      string
 		UserRefer uint
 	}
 
 	type User struct {
-		gorm.Model
+		ormy.Model
 		Refer   string
 		Profile Profile `gorm:"References:Refer"`
 	}
@@ -222,13 +222,13 @@ func TestHasOneWithOnlyReferences(t *testing.T) {
 
 func TestHasOneWithOnlyReferences2(t *testing.T) {
 	type Profile struct {
-		gorm.Model
+		ormy.Model
 		Name   string
 		UserID uint
 	}
 
 	type User struct {
-		gorm.Model
+		ormy.Model
 		Refer   string
 		Profile Profile `gorm:"References:Refer"`
 	}
@@ -241,13 +241,13 @@ func TestHasOneWithOnlyReferences2(t *testing.T) {
 
 func TestHasManyOverrideForeignKey(t *testing.T) {
 	type Profile struct {
-		gorm.Model
+		ormy.Model
 		Name      string
 		UserRefer uint
 	}
 
 	type User struct {
-		gorm.Model
+		ormy.Model
 		Profile []Profile `gorm:"ForeignKey:UserRefer"`
 	}
 
@@ -259,13 +259,13 @@ func TestHasManyOverrideForeignKey(t *testing.T) {
 
 func TestHasManyOverrideReferences(t *testing.T) {
 	type Profile struct {
-		gorm.Model
+		ormy.Model
 		Name   string
 		UserID uint
 	}
 
 	type User struct {
-		gorm.Model
+		ormy.Model
 		Refer   string
 		Profile []Profile `gorm:"ForeignKey:UserID;References:Refer"`
 	}
@@ -278,13 +278,13 @@ func TestHasManyOverrideReferences(t *testing.T) {
 
 func TestMany2ManyOverrideForeignKeyAndReferences(t *testing.T) {
 	type Profile struct {
-		gorm.Model
+		ormy.Model
 		Name      string
 		UserRefer uint
 	}
 
 	type User struct {
-		gorm.Model
+		ormy.Model
 		Profiles  []Profile `gorm:"many2many:user_profiles;ForeignKey:Refer;JoinForeignKey:UserReferID;References:UserRefer;JoinReferences:ProfileRefer"`
 		Profiles2 []Profile `gorm:"many2many:user_profiles2;ForeignKey:refer;JoinForeignKey:user_refer_id;References:user_refer;JoinReferences:profile_refer"`
 		Refer     uint
@@ -309,13 +309,13 @@ func TestMany2ManyOverrideForeignKeyAndReferences(t *testing.T) {
 
 func TestMany2ManyOverrideForeignKey(t *testing.T) {
 	type Profile struct {
-		gorm.Model
+		ormy.Model
 		Name      string
 		UserRefer uint
 	}
 
 	type User struct {
-		gorm.Model
+		ormy.Model
 		Profiles []Profile `gorm:"many2many:user_profiles;ForeignKey:Refer;References:UserRefer"`
 		Refer    uint
 	}
@@ -332,14 +332,14 @@ func TestMany2ManyOverrideForeignKey(t *testing.T) {
 
 func TestMany2ManySharedForeignKey(t *testing.T) {
 	type Profile struct {
-		gorm.Model
+		ormy.Model
 		Name         string
 		Kind         string
 		ProfileRefer uint
 	}
 
 	type User struct {
-		gorm.Model
+		ormy.Model
 		Profiles []Profile `gorm:"many2many:user_profiles;foreignKey:Refer,Kind;joinForeignKey:UserRefer,Kind;References:ProfileRefer,Kind;joinReferences:ProfileR,Kind"`
 		Kind     string
 		Refer    uint
@@ -359,13 +359,13 @@ func TestMany2ManySharedForeignKey(t *testing.T) {
 
 func TestMany2ManyOverrideJoinForeignKey(t *testing.T) {
 	type Profile struct {
-		gorm.Model
+		ormy.Model
 		Name      string
 		UserRefer uint
 	}
 
 	type User struct {
-		gorm.Model
+		ormy.Model
 		Profiles []Profile `gorm:"many2many:user_profile;JoinForeignKey:UserReferID;JoinReferences:ProfileRefer"`
 		Refer    uint
 	}
@@ -382,13 +382,13 @@ func TestMany2ManyOverrideJoinForeignKey(t *testing.T) {
 
 func TestBuildReadonlyMany2ManyRelation(t *testing.T) {
 	type Profile struct {
-		gorm.Model
+		ormy.Model
 		Name      string
 		UserRefer uint
 	}
 
 	type User struct {
-		gorm.Model
+		ormy.Model
 		Profiles []Profile `gorm:"->;many2many:user_profile;JoinForeignKey:UserReferID;JoinReferences:ProfileRefer"`
 		Refer    uint
 	}
@@ -513,7 +513,7 @@ type CreatedByModel struct {
 }
 
 type CreatedUser struct {
-	gorm.Model
+	ormy.Model
 	CreatedByModel
 }
 
@@ -879,13 +879,13 @@ func TestVariableRelation(t *testing.T) {
 
 func TestSameForeignKey(t *testing.T) {
 	type UserAux struct {
-		gorm.Model
+		ormy.Model
 		Aux  string
 		UUID string
 	}
 
 	type User struct {
-		gorm.Model
+		ormy.Model
 		Name string
 		UUID string
 		Aux  *UserAux `gorm:"foreignkey:UUID;references:UUID"`
@@ -903,13 +903,13 @@ func TestSameForeignKey(t *testing.T) {
 
 func TestBelongsToSameForeignKey(t *testing.T) {
 	type User struct {
-		gorm.Model
+		ormy.Model
 		Name string
 		UUID string
 	}
 
 	type UserAux struct {
-		gorm.Model
+		ormy.Model
 		Aux  string
 		UUID string
 		User User `gorm:"ForeignKey:UUID;references:UUID;belongsTo"`
@@ -927,13 +927,13 @@ func TestBelongsToSameForeignKey(t *testing.T) {
 
 func TestHasOneWithSameForeignKey(t *testing.T) {
 	type Profile struct {
-		gorm.Model
+		ormy.Model
 		Name         string
 		ProfileRefer int // not used in relationship
 	}
 
 	type User struct {
-		gorm.Model
+		ormy.Model
 		Profile      Profile `gorm:"ForeignKey:ID;references:ProfileRefer"`
 		ProfileRefer int
 	}
@@ -946,13 +946,13 @@ func TestHasOneWithSameForeignKey(t *testing.T) {
 
 func TestHasManySameForeignKey(t *testing.T) {
 	type Profile struct {
-		gorm.Model
+		ormy.Model
 		Name      string
 		UserRefer uint
 	}
 
 	type User struct {
-		gorm.Model
+		ormy.Model
 		UserRefer uint
 		Profile   []Profile `gorm:"ForeignKey:UserRefer"`
 	}
@@ -964,11 +964,11 @@ func TestHasManySameForeignKey(t *testing.T) {
 }
 
 type Author struct {
-	gorm.Model
+	ormy.Model
 }
 
 type Book struct {
-	gorm.Model
+	ormy.Model
 	Author   Author
 	AuthorID uint
 }

@@ -9,7 +9,7 @@ import (
 	"log/slog"
 	"time"
 
-	"gorm.io/gorm/utils"
+	"github.com/ormy-go/ormy/utils"
 )
 
 type slogLogger struct {

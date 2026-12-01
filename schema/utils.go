@@ -7,8 +7,8 @@ import (
 	"regexp"
 	"strings"
 
-	"gorm.io/gorm/clause"
-	"gorm.io/gorm/utils"
+	"github.com/ormy-go/ormy/clause"
+	"github.com/ormy-go/ormy/utils"
 )
 
 var embeddedCacheKey = "embedded_cache_store"

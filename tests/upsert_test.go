@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
-	. "gorm.io/gorm/utils/tests"
+	"github.com/ormy-go/ormy"
+	"github.com/ormy-go/ormy/clause"
+	. "github.com/ormy-go/ormy/utils/tests"
 )
 
 func TestUpsert(t *testing.T) {
@@ -61,7 +61,7 @@ func TestUpsert(t *testing.T) {
 			Lang string `gorm:"<-:create"`
 		}
 
-		r := DB.Session(&gorm.Session{DryRun: true}).Clauses(clause.OnConflict{UpdateAll: true}).Create(&RestrictedLanguage{Code: "upsert_code", Name: "upsert_name", Lang: "upsert_lang"})
+		r := DB.Session(&ormy.Session{DryRun: true}).Clauses(clause.OnConflict{UpdateAll: true}).Create(&RestrictedLanguage{Code: "upsert_code", Name: "upsert_name", Lang: "upsert_lang"})
 		if !regexp.MustCompile(`INTO .restricted_languages. .*\(.code.,.name.,.lang.\) .* (SET|UPDATE) .name.=.*.name.\W*$`).MatchString(r.Statement.SQL.String()) {
 			t.Errorf("Table with escape character, got %v", r.Statement.SQL.String())
 		}
@@ -363,7 +363,7 @@ func TestUpdateWithMissWhere(t *testing.T) {
 		Name string `gorm:"column:name"`
 	}
 	user := User{ID: 1, Name: "king"}
-	tx := DB.Session(&gorm.Session{DryRun: true}).Save(&user)
+	tx := DB.Session(&ormy.Session{DryRun: true}).Save(&user)
 
 	if err := tx.Error; err != nil {
 		t.Fatalf("failed to update user,missing where condition,err=%+v", err)

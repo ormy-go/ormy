@@ -4,10 +4,10 @@ import (
 	"sync"
 	"testing"
 
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
-	"gorm.io/gorm/schema"
-	"gorm.io/gorm/utils/tests"
+	"github.com/ormy-go/ormy"
+	"github.com/ormy-go/ormy/clause"
+	"github.com/ormy-go/ormy/schema"
+	"github.com/ormy-go/ormy/utils/tests"
 )
 
 func TestJoin(t *testing.T) {
@@ -91,7 +91,7 @@ func TestJoin(t *testing.T) {
 	for _, result := range results {
 		t.Run(result.name, func(t *testing.T) {
 			user, _ := schema.Parse(&tests.User{}, &sync.Map{}, db.NamingStrategy)
-			stmt := &gorm.Statement{DB: db, Table: user.Table, Schema: user, Clauses: map[string]clause.Clause{}}
+			stmt := &ormy.Statement{DB: db, Table: user.Table, Schema: user, Clauses: map[string]clause.Clause{}}
 			result.join.Build(stmt)
 			if result.sql != stmt.SQL.String() {
 				t.Errorf("want: %s, got: %s", result.sql, stmt.SQL.String())

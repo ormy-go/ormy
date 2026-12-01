@@ -1,11 +1,11 @@
-package gorm_test
+package tests_test
 
 import (
 	"context"
 	"testing"
 
-	"gorm.io/driver/sqlite"
-	"gorm.io/gorm"
+	"github.com/ormy-go/ormy"
+	"github.com/ormy-go/sqlite"
 )
 
 type withResultUser struct {
@@ -14,7 +14,7 @@ type withResultUser struct {
 }
 
 func TestWithResultIncludesError(t *testing.T) {
-	db, err := gorm.Open(sqlite.Open("file::memory:?cache=shared"), &gorm.Config{})
+	db, err := ormy.Open(sqlite.Open("file::memory:?cache=shared"), &ormy.Config{})
 	if err != nil {
 		t.Fatalf("open db failed: %v", err)
 	}
@@ -25,8 +25,8 @@ func TestWithResultIncludesError(t *testing.T) {
 	ctx := context.Background()
 
 	u := withResultUser{Name: "with-result-ok"}
-	r := gorm.WithResult()
-	if err := gorm.G[withResultUser](db, r).Create(ctx, &u); err != nil {
+	r := ormy.WithResult()
+	if err := ormy.G[withResultUser](db, r).Create(ctx, &u); err != nil {
 		t.Fatalf("create failed: %v", err)
 	}
 	if u.ID == 0 {
@@ -40,12 +40,11 @@ func TestWithResultIncludesError(t *testing.T) {
 	}
 
 	u2 := withResultUser{Name: "with-result-fail"}
-	r2 := gorm.WithResult()
-	if err := gorm.G[withResultUser](db, r2).Table("does_not_exist").Create(ctx, &u2); err == nil {
+	r2 := ormy.WithResult()
+	if err := ormy.G[withResultUser](db, r2).Table("does_not_exist").Create(ctx, &u2); err == nil {
 		t.Fatalf("expected error for missing table, got nil")
 	}
 	if r2.Error == nil {
 		t.Fatalf("expected result error to be set for missing table")
 	}
 }
-

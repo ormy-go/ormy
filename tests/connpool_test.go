@@ -7,9 +7,9 @@ import (
 	"reflect"
 	"testing"
 
-	"gorm.io/driver/mysql"
-	"gorm.io/gorm"
-	. "gorm.io/gorm/utils/tests"
+	"github.com/ormy-go/mysql"
+	"github.com/ormy-go/ormy"
+	. "github.com/ormy-go/ormy/utils/tests"
 )
 
 type wrapperTx struct {
@@ -53,8 +53,8 @@ func (c *wrapperConnPool) Ping() error {
 //		 return c.db.BeginTx(ctx, opts)
 //	}
 //
-// You should use BeginTx returned gorm.Tx which could wrap *sql.Tx then you can record all queries.
-func (c *wrapperConnPool) BeginTx(ctx context.Context, opts *sql.TxOptions) (gorm.ConnPool, error) {
+// You should use BeginTx returned ormy.Tx which could wrap *sql.Tx then you can record all queries.
+func (c *wrapperConnPool) BeginTx(ctx context.Context, opts *sql.TxOptions) (ormy.ConnPool, error) {
 	tx, err := c.db.BeginTx(ctx, opts)
 	if err != nil {
 		return nil, err
@@ -118,7 +118,7 @@ func TestConnPoolWrapper(t *testing.T) {
 		}
 	}()
 
-	db, err := gorm.Open(mysql.New(mysql.Config{Conn: conn, DisableWithReturning: true}))
+	db, err := ormy.Open(mysql.New(mysql.Config{Conn: conn, DisableWithReturning: true}))
 	db.Logger = DB.Logger
 	if err != nil {
 		t.Fatalf("Should open db success, but got %v", err)
@@ -145,7 +145,7 @@ func TestConnPoolWrapper(t *testing.T) {
 		t.Fatalf("Should find saved record, but got %v", err)
 	}
 
-	if sqlTx, ok := tx.Statement.ConnPool.(gorm.TxCommitter); !ok || sqlTx == nil {
+	if sqlTx, ok := tx.Statement.ConnPool.(ormy.TxCommitter); !ok || sqlTx == nil {
 		t.Fatalf("Should return the underlying sql.Tx")
 	}
 
@@ -156,7 +156,7 @@ func TestConnPoolWrapper(t *testing.T) {
 	}
 
 	txDB := db.Where("fake_name = ?", "fake_name")
-	tx2 := txDB.Session(&gorm.Session{NewDB: true}).Begin()
+	tx2 := txDB.Session(&ormy.Session{NewDB: true}).Begin()
 	user2 := *GetUser("transaction-2", Config{})
 	if err = tx2.Save(&user2).Error; err != nil {
 		t.Fatalf("No error should raise, but got %v", err)

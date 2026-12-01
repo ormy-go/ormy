@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"gorm.io/gorm"
-	. "gorm.io/gorm/utils/tests"
+	"github.com/ormy-go/ormy"
+	. "github.com/ormy-go/ormy/utils/tests"
 )
 
 func TestUpdateHasOne(t *testing.T) {
@@ -38,7 +38,7 @@ func TestUpdateHasOne(t *testing.T) {
 	lastUpdatedAt := user2.Account.UpdatedAt
 	time.Sleep(time.Second)
 
-	if err := DB.Session(&gorm.Session{FullSaveAssociations: true}).Save(&user).Error; err != nil {
+	if err := DB.Session(&ormy.Session{FullSaveAssociations: true}).Save(&user).Error; err != nil {
 		t.Fatalf("errors happened when update: %v", err)
 	}
 
@@ -78,7 +78,7 @@ func TestUpdateHasOne(t *testing.T) {
 		DB.Preload("Toy").Find(&pet3, "id = ?", pet.ID)
 		CheckPet(t, pet2, pet3)
 
-		if err := DB.Session(&gorm.Session{FullSaveAssociations: true}).Save(&pet).Error; err != nil {
+		if err := DB.Session(&ormy.Session{FullSaveAssociations: true}).Save(&pet).Error; err != nil {
 			t.Fatalf("errors happened when update: %v", err)
 		}
 
@@ -89,14 +89,14 @@ func TestUpdateHasOne(t *testing.T) {
 
 	t.Run("Restriction", func(t *testing.T) {
 		type CustomizeAccount struct {
-			gorm.Model
+			ormy.Model
 			UserID  sql.NullInt64
 			Number  string `gorm:"<-:create"`
 			Number2 string
 		}
 
 		type CustomizeUser struct {
-			gorm.Model
+			ormy.Model
 			Name    string
 			Account CustomizeAccount `gorm:"foreignkey:UserID"`
 		}
@@ -125,7 +125,7 @@ func TestUpdateHasOne(t *testing.T) {
 		}
 		cusUser.Account.Number += "-update"
 		cusUser.Account.Number2 += "-update"
-		if err := DB.Session(&gorm.Session{FullSaveAssociations: true}).Updates(&cusUser).Error; err != nil {
+		if err := DB.Session(&ormy.Session{FullSaveAssociations: true}).Updates(&cusUser).Error; err != nil {
 			t.Fatalf("errors happened when create: %v", err)
 		}
 

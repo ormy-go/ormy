@@ -5,13 +5,13 @@ import (
 	"reflect"
 	"strings"
 
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
-	"gorm.io/gorm/schema"
-	"gorm.io/gorm/utils"
+	"github.com/ormy-go/ormy"
+	"github.com/ormy-go/ormy/clause"
+	"github.com/ormy-go/ormy/schema"
+	"github.com/ormy-go/ormy/utils"
 )
 
-func Query(db *gorm.DB) {
+func Query(db *ormy.DB) {
 	if db.Error == nil {
 		BuildQuerySQL(db)
 
@@ -24,7 +24,7 @@ func Query(db *gorm.DB) {
 			defer func() {
 				db.AddError(rows.Close())
 			}()
-			gorm.Scan(rows, db, 0)
+			ormy.Scan(rows, db, 0)
 
 			if db.Statement.Result != nil {
 				db.Statement.Result.RowsAffected = db.RowsAffected
@@ -33,7 +33,7 @@ func Query(db *gorm.DB) {
 	}
 }
 
-func BuildQuerySQL(db *gorm.DB) {
+func BuildQuerySQL(db *ormy.DB) {
 	if db.Statement.Schema != nil {
 		for _, c := range db.Statement.Schema.QueryClauses {
 			db.Statement.AddClause(c)
@@ -88,7 +88,7 @@ func BuildQuerySQL(db *gorm.DB) {
 			}
 
 			if queryFields {
-				stmt := gorm.Statement{DB: db}
+				stmt := ormy.Statement{DB: db}
 				// smaller struct
 				if err := stmt.Parse(db.Statement.Dest); err == nil && (db.QueryFields || stmt.Schema.ModelType != db.Statement.Schema.ModelType) {
 					clauseSelect.Columns = make([]clause.Column, len(stmt.Schema.DBNames))
@@ -150,7 +150,7 @@ func BuildQuerySQL(db *gorm.DB) {
 
 					if isRelations {
 						genJoinClause := func(joinType clause.JoinType, tableAliasName string, parentTableName string, relation *schema.Relationship) clause.Join {
-							columnStmt := gorm.Statement{
+							columnStmt := ormy.Statement{
 								Table: tableAliasName, DB: db, Schema: relation.FieldSchema,
 								Selects: join.Selects, Omits: join.Omits,
 							}
@@ -196,7 +196,7 @@ func BuildQuerySQL(db *gorm.DB) {
 							}
 
 							{
-								onStmt := gorm.Statement{Table: tableAliasName, DB: db, Clauses: map[string]clause.Clause{}}
+								onStmt := ormy.Statement{Table: tableAliasName, DB: db, Clauses: map[string]clause.Clause{}}
 								for _, c := range relation.FieldSchema.QueryClauses {
 									onStmt.AddClause(c)
 								}
@@ -274,10 +274,10 @@ func BuildQuerySQL(db *gorm.DB) {
 	}
 }
 
-func Preload(db *gorm.DB) {
+func Preload(db *ormy.DB) {
 	if db.Error == nil && len(db.Statement.Preloads) > 0 {
 		if db.Statement.Schema == nil {
-			db.AddError(fmt.Errorf("%w when using preload", gorm.ErrModelValueRequired))
+			db.AddError(fmt.Errorf("%w when using preload", ormy.ErrModelValueRequired))
 			return
 		}
 
@@ -295,7 +295,7 @@ func Preload(db *gorm.DB) {
 	}
 }
 
-func AfterQuery(db *gorm.DB) {
+func AfterQuery(db *ormy.DB) {
 	// clear the joins after query because preload need it
 	if v, ok := db.Statement.Clauses["FROM"].Expression.(clause.From); ok {
 		fromClause := db.Statement.Clauses["FROM"]
@@ -303,7 +303,7 @@ func AfterQuery(db *gorm.DB) {
 		db.Statement.Clauses["FROM"] = fromClause
 	}
 	if db.Error == nil && db.Statement.Schema != nil && !db.Statement.SkipHooks && db.Statement.Schema.AfterFind && db.RowsAffected > 0 {
-		callMethod(db, func(value interface{}, tx *gorm.DB) bool {
+		callMethod(db, func(value interface{}, tx *ormy.DB) bool {
 			if i, ok := value.(AfterFindInterface); ok {
 				db.AddError(i.AfterFind(tx))
 				return true

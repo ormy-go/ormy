@@ -8,8 +8,8 @@ import (
 	"testing"
 
 	"github.com/jinzhu/now"
-	"gorm.io/gorm"
-	. "gorm.io/gorm/utils/tests"
+	"github.com/ormy-go/ormy"
+	. "github.com/ormy-go/ormy/utils/tests"
 )
 
 func TestSoftDelete(t *testing.T) {
@@ -35,12 +35,12 @@ func TestSoftDelete(t *testing.T) {
 		t.Fatalf("user's deleted at is zero")
 	}
 
-	sql := DB.Session(&gorm.Session{DryRun: true}).Delete(&user).Statement.SQL.String()
+	sql := DB.Session(&ormy.Session{DryRun: true}).Delete(&user).Statement.SQL.String()
 	if !regexp.MustCompile(`UPDATE .users. SET .deleted_at.=.* WHERE .users.\..id. = .* AND .users.\..deleted_at. IS NULL`).MatchString(sql) {
 		t.Fatalf("invalid sql generated, got %v", sql)
 	}
 
-	sql = DB.Session(&gorm.Session{DryRun: true}).Table("user u").Select("name").Find(&User{}).Statement.SQL.String()
+	sql = DB.Session(&ormy.Session{DryRun: true}).Table("user u").Select("name").Find(&User{}).Statement.SQL.String()
 	if !regexp.MustCompile(`SELECT .name. FROM user u WHERE .u.\..deleted_at. IS NULL`).MatchString(sql) {
 		t.Errorf("Table with escape character, got %v", sql)
 	}
@@ -74,16 +74,16 @@ func TestSoftDelete(t *testing.T) {
 	}
 
 	DB.Unscoped().Delete(&user)
-	if err := DB.Unscoped().First(&User{}, "name = ?", user.Name).Error; !errors.Is(err, gorm.ErrRecordNotFound) {
+	if err := DB.Unscoped().First(&User{}, "name = ?", user.Name).Error; !errors.Is(err, ormy.ErrRecordNotFound) {
 		t.Errorf("Can't find permanently deleted record")
 	}
 }
 
 func TestDeletedAtUnMarshal(t *testing.T) {
-	expected := &gorm.Model{}
+	expected := &ormy.Model{}
 	b, _ := json.Marshal(expected)
 
-	result := &gorm.Model{}
+	result := &ormy.Model{}
 	_ = json.Unmarshal(b, result)
 	if result.DeletedAt != expected.DeletedAt {
 		t.Errorf("Failed, result.DeletedAt: %v is not same as expected.DeletedAt: %v", result.DeletedAt, expected.DeletedAt)
@@ -91,7 +91,7 @@ func TestDeletedAtUnMarshal(t *testing.T) {
 }
 
 func TestDeletedAtOneOr(t *testing.T) {
-	actualSQL := DB.ToSQL(func(tx *gorm.DB) *gorm.DB {
+	actualSQL := DB.ToSQL(func(tx *ormy.DB) *ormy.DB {
 		return tx.Or("id = ?", 1).Find(&User{})
 	})
 
@@ -105,7 +105,7 @@ func TestSoftDeleteZeroValue(t *testing.T) {
 		ID        uint
 		Name      string
 		Pages     uint
-		DeletedAt gorm.DeletedAt `gorm:"zeroValue:'1970-01-01 00:00:01'"`
+		DeletedAt ormy.DeletedAt `gorm:"zeroValue:'1970-01-01 00:00:01'"`
 	}
 	DB.Migrator().DropTable(&SoftDeleteBook{})
 	if err := DB.AutoMigrate(&SoftDeleteBook{}); err != nil {
@@ -163,7 +163,7 @@ func TestSoftDeleteZeroValue(t *testing.T) {
 	}
 
 	DB.Unscoped().Delete(&book)
-	if err := DB.Unscoped().First(&SoftDeleteBook{}, "name = ?", book.Name).Error; !errors.Is(err, gorm.ErrRecordNotFound) {
+	if err := DB.Unscoped().First(&SoftDeleteBook{}, "name = ?", book.Name).Error; !errors.Is(err, ormy.ErrRecordNotFound) {
 		t.Errorf("Can't find permanently deleted record")
 	}
 }

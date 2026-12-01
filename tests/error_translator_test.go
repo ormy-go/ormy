@@ -4,15 +4,15 @@ import (
 	"errors"
 	"testing"
 
-	"gorm.io/gorm"
-	"gorm.io/gorm/utils/tests"
+	"github.com/ormy-go/ormy"
+	"github.com/ormy-go/ormy/utils/tests"
 )
 
 func TestDialectorWithErrorTranslatorSupport(t *testing.T) {
 	// it shouldn't translate error when the TranslateError flag is false
 	translatedErr := errors.New("translated error")
 	untranslatedErr := errors.New("some random error")
-	db, _ := gorm.Open(tests.DummyDialector{TranslatedErr: translatedErr})
+	db, _ := ormy.Open(tests.DummyDialector{TranslatedErr: translatedErr})
 
 	err := db.AddError(untranslatedErr)
 	if !errors.Is(err, untranslatedErr) {
@@ -20,7 +20,7 @@ func TestDialectorWithErrorTranslatorSupport(t *testing.T) {
 	}
 
 	// it should translate error when the TranslateError flag is true
-	db, _ = gorm.Open(tests.DummyDialector{TranslatedErr: translatedErr}, &gorm.Config{TranslateError: true})
+	db, _ = ormy.Open(tests.DummyDialector{TranslatedErr: translatedErr}, &ormy.Config{TranslateError: true})
 
 	err = db.AddError(untranslatedErr)
 	if !errors.Is(err, translatedErr) {
@@ -30,11 +30,11 @@ func TestDialectorWithErrorTranslatorSupport(t *testing.T) {
 
 func TestSupportedDialectorWithErrDuplicatedKey(t *testing.T) {
 	type City struct {
-		gorm.Model
+		ormy.Model
 		Name string `gorm:"unique"`
 	}
 
-	db, err := OpenTestConnection(&gorm.Config{TranslateError: true})
+	db, err := OpenTestConnection(&ormy.Config{TranslateError: true})
 	if err != nil {
 		t.Fatalf("failed to connect database, got error %v", err)
 	}
@@ -56,8 +56,8 @@ func TestSupportedDialectorWithErrDuplicatedKey(t *testing.T) {
 	}
 
 	err = db.Create(&City{Name: "Kabul"}).Error
-	if !errors.Is(err, gorm.ErrDuplicatedKey) {
-		t.Fatalf("expected err: %v got err: %v", gorm.ErrDuplicatedKey, err)
+	if !errors.Is(err, ormy.ErrDuplicatedKey) {
+		t.Fatalf("expected err: %v got err: %v", ormy.ErrDuplicatedKey, err)
 	}
 }
 
@@ -65,18 +65,18 @@ func TestSupportedDialectorWithErrForeignKeyViolated(t *testing.T) {
 	tidbSkip(t, "not support the foreign key feature")
 
 	type City struct {
-		gorm.Model
+		ormy.Model
 		Name string `gorm:"unique"`
 	}
 
 	type Museum struct {
-		gorm.Model
+		ormy.Model
 		Name   string `gorm:"unique"`
 		CityID uint
 		City   City `gorm:"Constraint:OnUpdate:CASCADE,OnDelete:CASCADE;FOREIGNKEY:CityID;References:ID"`
 	}
 
-	db, err := OpenTestConnection(&gorm.Config{TranslateError: true})
+	db, err := OpenTestConnection(&ormy.Config{TranslateError: true})
 	if err != nil {
 		t.Fatalf("failed to connect database, got error %v", err)
 	}
@@ -105,7 +105,7 @@ func TestSupportedDialectorWithErrForeignKeyViolated(t *testing.T) {
 	}
 
 	err = db.Create(&Museum{Name: "Dungeon", CityID: 123}).Error
-	if !errors.Is(err, gorm.ErrForeignKeyViolated) {
-		t.Fatalf("expected err: %v got err: %v", gorm.ErrForeignKeyViolated, err)
+	if !errors.Is(err, ormy.ErrForeignKeyViolated) {
+		t.Fatalf("expected err: %v got err: %v", ormy.ErrForeignKeyViolated, err)
 	}
 }

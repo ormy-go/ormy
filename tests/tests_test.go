@@ -8,28 +8,26 @@ import (
 	"path/filepath"
 	"time"
 
-	"gorm.io/driver/gaussdb"
-	"gorm.io/driver/mysql"
-	"gorm.io/driver/postgres"
-	"gorm.io/driver/sqlite"
-	"gorm.io/driver/sqlserver"
-	"gorm.io/gorm"
-	"gorm.io/gorm/logger"
-	. "gorm.io/gorm/utils/tests"
+	"github.com/ormy-go/mysql"
+	"github.com/ormy-go/ormy"
+	"github.com/ormy-go/ormy/logger"
+	. "github.com/ormy-go/ormy/utils/tests"
+	"github.com/ormy-go/postgres"
+	"github.com/ormy-go/sqlite"
+	"github.com/ormy-go/sqlserver"
 )
 
-var DB *gorm.DB
+var DB *ormy.DB
 var (
 	mysqlDSN     = "gorm:gorm@tcp(localhost:9910)/gorm?charset=utf8&parseTime=True&loc=Local"
 	postgresDSN  = "user=gorm password=gorm dbname=gorm host=localhost port=9920 sslmode=disable TimeZone=Asia/Shanghai"
-	gaussdbDSN   = "user=gaussdb password=Gaussdb@123 dbname=gorm host=localhost port=9950 sslmode=disable TimeZone=Asia/Shanghai"
 	sqlserverDSN = "sqlserver://sa:LoremIpsum86@localhost:9930?database=master"
 	tidbDSN      = "root:@tcp(localhost:9940)/test?charset=utf8&parseTime=True&loc=Local"
 )
 
 func init() {
 	var err error
-	if DB, err = OpenTestConnection(&gorm.Config{}); err != nil {
+	if DB, err = OpenTestConnection(&ormy.Config{}); err != nil {
 		log.Printf("failed to connect database, got error %v", err)
 		os.Exit(1)
 	} else {
@@ -49,7 +47,7 @@ func init() {
 	}
 }
 
-func OpenTestConnection(cfg *gorm.Config) (db *gorm.DB, err error) {
+func OpenTestConnection(cfg *ormy.Config) (db *ormy.DB, err error) {
 	dbDSN := os.Getenv("GORM_DSN")
 	switch os.Getenv("GORM_DIALECT") {
 	case "mysql":
@@ -57,22 +55,13 @@ func OpenTestConnection(cfg *gorm.Config) (db *gorm.DB, err error) {
 		if dbDSN == "" {
 			dbDSN = mysqlDSN
 		}
-		db, err = gorm.Open(mysql.Open(dbDSN), cfg)
+		db, err = ormy.Open(mysql.Open(dbDSN), cfg)
 	case "postgres":
 		log.Println("testing postgres...")
 		if dbDSN == "" {
 			dbDSN = postgresDSN
 		}
-		db, err = gorm.Open(postgres.New(postgres.Config{
-			DSN:                  dbDSN,
-			PreferSimpleProtocol: true,
-		}), cfg)
-	case "gaussdb":
-		log.Println("testing gaussdb...")
-		if dbDSN == "" {
-			dbDSN = gaussdbDSN
-		}
-		db, err = gorm.Open(gaussdb.New(gaussdb.Config{
+		db, err = ormy.Open(postgres.New(postgres.Config{
 			DSN:                  dbDSN,
 			PreferSimpleProtocol: true,
 		}), cfg)
@@ -89,16 +78,16 @@ func OpenTestConnection(cfg *gorm.Config) (db *gorm.DB, err error) {
 		if dbDSN == "" {
 			dbDSN = sqlserverDSN
 		}
-		db, err = gorm.Open(sqlserver.Open(dbDSN), cfg)
+		db, err = ormy.Open(sqlserver.Open(dbDSN), cfg)
 	case "tidb":
 		log.Println("testing tidb...")
 		if dbDSN == "" {
 			dbDSN = tidbDSN
 		}
-		db, err = gorm.Open(mysql.Open(dbDSN), cfg)
+		db, err = ormy.Open(mysql.Open(dbDSN), cfg)
 	default:
 		log.Println("testing sqlite3...")
-		db, err = gorm.Open(sqlite.Open(filepath.Join(os.TempDir(), "gorm.db")), cfg)
+		db, err = ormy.Open(sqlite.Open(filepath.Join(os.TempDir(), "gorm.db")), cfg)
 		if err == nil {
 			db.Exec("PRAGMA foreign_keys = ON")
 		}

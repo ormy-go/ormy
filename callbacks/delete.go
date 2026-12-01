@@ -4,15 +4,15 @@ import (
 	"reflect"
 	"strings"
 
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
-	"gorm.io/gorm/schema"
-	"gorm.io/gorm/utils"
+	"github.com/ormy-go/ormy"
+	"github.com/ormy-go/ormy/clause"
+	"github.com/ormy-go/ormy/schema"
+	"github.com/ormy-go/ormy/utils"
 )
 
-func BeforeDelete(db *gorm.DB) {
+func BeforeDelete(db *ormy.DB) {
 	if db.Error == nil && db.Statement.Schema != nil && !db.Statement.SkipHooks && db.Statement.Schema.BeforeDelete {
-		callMethod(db, func(value interface{}, tx *gorm.DB) bool {
+		callMethod(db, func(value interface{}, tx *ormy.DB) bool {
 			if i, ok := value.(BeforeDeleteInterface); ok {
 				db.AddError(i.BeforeDelete(tx))
 				return true
@@ -23,7 +23,7 @@ func BeforeDelete(db *gorm.DB) {
 	}
 }
 
-func DeleteBeforeAssociations(db *gorm.DB) {
+func DeleteBeforeAssociations(db *ormy.DB) {
 	if db.Error == nil && db.Statement.Schema != nil {
 		selectColumns, restricted := db.Statement.SelectAndOmitColumns(true, false)
 		if !restricted {
@@ -44,7 +44,7 @@ func DeleteBeforeAssociations(db *gorm.DB) {
 			case schema.HasOne, schema.HasMany:
 				queryConds := rel.ToQueryConditions(db.Statement.Context, db.Statement.ReflectValue)
 				modelValue := reflect.New(rel.FieldSchema.ModelType).Interface()
-				tx := db.Session(&gorm.Session{NewDB: true}).Model(modelValue)
+				tx := db.Session(&ormy.Session{NewDB: true}).Model(modelValue)
 				withoutConditions := false
 				if db.Statement.Unscoped {
 					tx = tx.Unscoped()
@@ -82,7 +82,7 @@ func DeleteBeforeAssociations(db *gorm.DB) {
 					relForeignKeys = make([]string, 0, len(rel.References))
 					modelValue     = reflect.New(rel.JoinTable.ModelType).Interface()
 					table          = rel.JoinTable.Table
-					tx             = db.Session(&gorm.Session{NewDB: true}).Model(modelValue).Table(table)
+					tx             = db.Session(&ormy.Session{NewDB: true}).Model(modelValue).Table(table)
 				)
 
 				for _, ref := range rel.References {
@@ -110,10 +110,10 @@ func DeleteBeforeAssociations(db *gorm.DB) {
 	}
 }
 
-func Delete(config *Config) func(db *gorm.DB) {
+func Delete(config *Config) func(db *ormy.DB) {
 	supportReturning := utils.Contains(config.DeleteClauses, "RETURNING")
 
-	return func(db *gorm.DB) {
+	return func(db *ormy.DB) {
 		if db.Error != nil {
 			return
 		}
@@ -177,7 +177,7 @@ func Delete(config *Config) func(db *gorm.DB) {
 					}
 				}()
 
-				gorm.Scan(rows, db, mode)
+				ormy.Scan(rows, db, mode)
 
 				if db.Statement.Result != nil {
 					db.Statement.Result.RowsAffected = db.RowsAffected
@@ -187,9 +187,9 @@ func Delete(config *Config) func(db *gorm.DB) {
 	}
 }
 
-func AfterDelete(db *gorm.DB) {
+func AfterDelete(db *ormy.DB) {
 	if db.Error == nil && db.Statement.Schema != nil && !db.Statement.SkipHooks && db.Statement.Schema.AfterDelete {
-		callMethod(db, func(value interface{}, tx *gorm.DB) bool {
+		callMethod(db, func(value interface{}, tx *ormy.DB) bool {
 			if i, ok := value.(AfterDeleteInterface); ok {
 				db.AddError(i.AfterDelete(tx))
 				return true

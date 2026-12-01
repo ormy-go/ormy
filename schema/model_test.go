@@ -4,12 +4,12 @@ import (
 	"database/sql"
 	"time"
 
-	"gorm.io/gorm"
-	"gorm.io/gorm/utils/tests"
+	"github.com/ormy-go/ormy"
+	"github.com/ormy-go/ormy/utils/tests"
 )
 
 type User struct {
-	*gorm.Model
+	*ormy.Model
 	Name      *string
 	Age       *uint
 	Birthday  *time.Time
@@ -48,7 +48,7 @@ type BaseModel struct {
 	CreatedBy *int
 	Created   *VersionUser `gorm:"foreignKey:CreatedBy"`
 	UpdatedAt time.Time
-	DeletedAt gorm.DeletedAt `gorm:"index"`
+	DeletedAt ormy.DeletedAt `gorm:"index"`
 }
 
 type VersionModel struct {

@@ -8,20 +8,20 @@ import (
 	"testing"
 	"time"
 
-	"gorm.io/gorm"
-	"gorm.io/gorm/schema"
-	"gorm.io/gorm/utils/tests"
+	"github.com/ormy-go/ormy"
+	"github.com/ormy-go/ormy/schema"
+	"github.com/ormy-go/ormy/utils/tests"
 )
 
 func TestFieldValuerAndSetter(t *testing.T) {
 	var (
 		userSchema, _ = schema.Parse(&tests.User{}, &sync.Map{}, schema.NamingStrategy{})
 		user          = tests.User{
-			Model: gorm.Model{
+			Model: ormy.Model{
 				ID:        10,
 				CreatedAt: time.Now(),
 				UpdatedAt: time.Now(),
-				DeletedAt: gorm.DeletedAt{Time: time.Now(), Valid: true},
+				DeletedAt: ormy.DeletedAt{Time: time.Now(), Valid: true},
 			},
 			Name:     "valuer_and_setter",
 			Age:      18,
@@ -96,10 +96,10 @@ func TestPointerFieldValuerAndSetter(t *testing.T) {
 		age           uint = 18
 		active             = true
 		user               = User{
-			Model: &gorm.Model{
+			Model: &ormy.Model{
 				ID:        10,
 				CreatedAt: time.Now(),
-				DeletedAt: gorm.DeletedAt{Time: time.Now(), Valid: true},
+				DeletedAt: ormy.DeletedAt{Time: time.Now(), Valid: true},
 			},
 			Name:     &name,
 			Age:      &age,

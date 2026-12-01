@@ -1,4 +1,4 @@
-package gorm
+package ormy
 
 import (
 	"context"
@@ -9,9 +9,9 @@ import (
 	"sort"
 	"strings"
 
-	"gorm.io/gorm/clause"
-	"gorm.io/gorm/logger"
-	"gorm.io/gorm/schema"
+	"github.com/ormy-go/ormy/clause"
+	"github.com/ormy-go/ormy/logger"
+	"github.com/ormy-go/ormy/schema"
 )
 
 type result struct {

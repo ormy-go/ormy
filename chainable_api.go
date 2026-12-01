@@ -1,12 +1,12 @@
-package gorm
+package ormy
 
 import (
 	"fmt"
 	"regexp"
 	"strings"
 
-	"gorm.io/gorm/clause"
-	"gorm.io/gorm/utils"
+	"github.com/ormy-go/ormy/clause"
+	"github.com/ormy-go/ormy/utils"
 )
 
 // Model specify the model you would like to run db operations
@@ -362,12 +362,12 @@ func (db *DB) Offset(offset int) (tx *DB) {
 
 // Scopes pass current database connection to arguments `func(DB) DB`, which could be used to add conditions dynamically
 //
-//	func AmountGreaterThan1000(db *gorm.DB) *gorm.DB {
+//	func AmountGreaterThan1000(db *ormy.DB) *ormy.DB {
 //	    return db.Where("amount > ?", 1000)
 //	}
 //
-//	func OrderStatus(status []string) func (db *gorm.DB) *gorm.DB {
-//	    return func (db *gorm.DB) *gorm.DB {
+//	func OrderStatus(status []string) func (db *ormy.DB) *ormy.DB {
+//	    return func (db *ormy.DB) *ormy.DB {
 //	        return db.Scopes(AmountGreaterThan1000).Where("status in (?)", status)
 //	    }
 //	}

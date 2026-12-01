@@ -4,9 +4,9 @@ import (
 	"context"
 	"testing"
 
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
-	. "gorm.io/gorm/utils/tests"
+	"github.com/ormy-go/ormy"
+	"github.com/ormy-go/ormy/clause"
+	. "github.com/ormy-go/ormy/utils/tests"
 )
 
 // BelongsToCompany and BelongsToUser models for belongs to tests - using existing User and Company models
@@ -16,7 +16,7 @@ func TestClauseAssociationSetCreateWithOpCreate(t *testing.T) {
 	ctx := context.Background()
 
 	// First create a user with Set + Create
-	err := gorm.G[User](DB).Set(
+	err := ormy.G[User](DB).Set(
 		clause.Assignment{Column: clause.Column{Name: "name"}, Value: "TestClauseAssociationSetCreateWithOpCreate"},
 		clause.Assignment{Column: clause.Column{Name: "age"}, Value: 25},
 	).Create(ctx)
@@ -39,7 +39,7 @@ func TestClauseAssociationSetCreateWithOpCreate(t *testing.T) {
 		},
 	}
 
-	rows, err := gorm.G[User](DB).Where("id = ?", user.ID).Set(assocOp).Update(ctx)
+	rows, err := ormy.G[User](DB).Where("id = ?", user.ID).Set(assocOp).Update(ctx)
 	if err != nil {
 		t.Fatalf("Set Update with association failed: %v", err)
 	}
@@ -75,7 +75,7 @@ func TestClauseAssociationSetUpdateWithOpCreate(t *testing.T) {
 		},
 	}
 
-	rows, err := gorm.G[User](DB).Where("id = ?", user.ID).Set(assocOp).Update(ctx)
+	rows, err := ormy.G[User](DB).Where("id = ?", user.ID).Set(assocOp).Update(ctx)
 	if err != nil {
 		t.Fatalf("Set Update with association failed: %v", err)
 	}
@@ -113,7 +113,7 @@ func TestClauseAssociationSetCreateWithMultipleAssociations(t *testing.T) {
 	ctx := context.Background()
 
 	// First create a user with Set + Create using real database
-	err := gorm.G[User](DB).Set(
+	err := ormy.G[User](DB).Set(
 		clause.Assignment{Column: clause.Column{Name: "name"}, Value: "TestClauseAssociationSetCreateWithMultipleAssociations"},
 		clause.Assignment{Column: clause.Column{Name: "age"}, Value: 25},
 	).Create(ctx)
@@ -144,7 +144,7 @@ func TestClauseAssociationSetCreateWithMultipleAssociations(t *testing.T) {
 		},
 	}
 
-	rows, err := gorm.G[User](DB).Where("id = ?", user.ID).Set(assocOp1, assocOp2).Update(ctx)
+	rows, err := ormy.G[User](DB).Where("id = ?", user.ID).Set(assocOp1, assocOp2).Update(ctx)
 	if err != nil {
 		t.Fatalf("Set Update with multiple associations failed: %v", err)
 	}
@@ -191,7 +191,7 @@ func TestClauseAssociationSetUpdateWithMultipleAssociations(t *testing.T) {
 		},
 	}
 
-	rows, err := gorm.G[User](DB).Where("id = ?", user.ID).Set(assocOp1, assocOp2).Update(ctx)
+	rows, err := ormy.G[User](DB).Where("id = ?", user.ID).Set(assocOp1, assocOp2).Update(ctx)
 	if err != nil {
 		t.Fatalf("Set Update with multiple associations failed: %v", err)
 	}
@@ -244,7 +244,7 @@ func TestClauseAssociationSetUpdateWithOpUnlink(t *testing.T) {
 		},
 	}
 
-	rows, err := gorm.G[User](DB).Where("id = ?", user.ID).Set(assocOp).Update(ctx)
+	rows, err := ormy.G[User](DB).Where("id = ?", user.ID).Set(assocOp).Update(ctx)
 	if err != nil {
 		t.Fatalf("Set Update with association unlink failed: %v", err)
 	}
@@ -297,7 +297,7 @@ func TestClauseAssociationSetUpdateWithOpCreateValues(t *testing.T) {
 		Values:      []interface{}{&newPet},
 	}
 
-	rows, err := gorm.G[User](DB).Where("id = ?", user.ID).Set(assocOp).Update(ctx)
+	rows, err := ormy.G[User](DB).Where("id = ?", user.ID).Set(assocOp).Update(ctx)
 	if err != nil {
 		t.Fatalf("Set Update with association create values failed: %v", err)
 	}
@@ -347,7 +347,7 @@ func TestClauseAssociationSetCreateWithManyToMany(t *testing.T) {
 		Values:      []interface{}{langs[0], langs[1]},
 	}
 
-	rows, err := gorm.G[User](DB).Where("id = ?", user.ID).Set(assocOp).Update(ctx)
+	rows, err := ormy.G[User](DB).Where("id = ?", user.ID).Set(assocOp).Update(ctx)
 	if err != nil {
 		t.Fatalf("Set Update with many-to-many association failed: %v", err)
 	}
@@ -378,7 +378,7 @@ func TestClauseAssociationSetCreateWithBelongsTo(t *testing.T) {
 	}
 
 	// Test Set + Create with belongs-to association using field assignment
-	err := gorm.G[User](DB).Set(
+	err := ormy.G[User](DB).Set(
 		clause.Assignment{Column: clause.Column{Name: "name"}, Value: "TestClauseAssociationSetCreateWithBelongsTo"},
 		clause.Assignment{Column: clause.Column{Name: "age"}, Value: 25},
 		clause.Assignment{Column: clause.Column{Name: "company_id"}, Value: company.ID},
@@ -412,7 +412,7 @@ func TestClauseAssociationSetUpdateBelongsToCreateValues(t *testing.T) {
 	}
 
 	assocOp := clause.Association{Association: "Company", Type: clause.OpCreate, Values: []interface{}{Company{Name: "Belongs-To-Co"}}}
-	if rows, err := gorm.G[User](DB).Where("id = ?", user.ID).Set(assocOp).Update(ctx); err != nil {
+	if rows, err := ormy.G[User](DB).Where("id = ?", user.ID).Set(assocOp).Update(ctx); err != nil {
 		t.Fatalf("Set Update belongs-to create values failed: %v", err)
 	} else if rows != 0 {
 		t.Fatalf("expected 0 rows affected for association-only update, got %d", rows)
@@ -436,7 +436,7 @@ func TestClauseAssociationSetUpdateMixedFieldAndAssociation(t *testing.T) {
 	}
 
 	assocOp := clause.Association{Association: "Pets", Type: clause.OpCreate, Set: []clause.Assignment{{Column: clause.Column{Name: "name"}, Value: "mix-pet"}}}
-	rows, err := gorm.G[User](DB).Where("id = ?", user.ID).Set(
+	rows, err := ormy.G[User](DB).Where("id = ?", user.ID).Set(
 		assocOp,
 		clause.Assignment{Column: clause.Column{Name: "age"}, Value: 30},
 	).Update(ctx)
@@ -469,7 +469,7 @@ func TestClauseAssociationSetUpdateHasOneUnlink(t *testing.T) {
 	}
 
 	assocOp := clause.Association{Association: "NamedPet", Type: clause.OpUnlink}
-	if rows, err := gorm.G[User](DB).Where("id = ?", user.ID).Set(assocOp).Update(ctx); err != nil {
+	if rows, err := ormy.G[User](DB).Where("id = ?", user.ID).Set(assocOp).Update(ctx); err != nil {
 		t.Fatalf("Set Update has-one unlink failed: %v", err)
 	} else if rows != 0 {
 		t.Fatalf("expected 0 rows affected for association-only update, got %d", rows)
@@ -496,7 +496,7 @@ func TestClauseAssociationSetUpdateManyToManyCreateWithSet(t *testing.T) {
 		Association: "Languages", Type: clause.OpCreate,
 		Set: []clause.Assignment{{Column: clause.Column{Name: "code"}, Value: "it"}, {Column: clause.Column{Name: "name"}, Value: "Italian"}},
 	}
-	if rows, err := gorm.G[User](DB).Where("id = ?", user.ID).Set(assocOp).Update(ctx); err != nil {
+	if rows, err := ormy.G[User](DB).Where("id = ?", user.ID).Set(assocOp).Update(ctx); err != nil {
 		t.Fatalf("Set Update many2many create with set failed: %v", err)
 	} else if rows != 0 {
 		t.Fatalf("expected 0 rows affected, got %d", rows)
@@ -522,7 +522,7 @@ func TestClauseAssociationSetUpdateManyToManyClear(t *testing.T) {
 	AssertAssociationCount(t, user, "Languages", 2, "before clear")
 
 	assocOp := clause.Association{Association: "Languages", Type: clause.OpUnlink}
-	if rows, err := gorm.G[User](DB).Where("id = ?", user.ID).Set(assocOp).Update(ctx); err != nil {
+	if rows, err := ormy.G[User](DB).Where("id = ?", user.ID).Set(assocOp).Update(ctx); err != nil {
 		t.Fatalf("Set Update many2many clear failed: %v", err)
 	} else if rows != 0 {
 		t.Fatalf("expected 0 rows affected, got %d", rows)
@@ -539,7 +539,7 @@ func TestClauseAssociationSetUpdatePolymorphicTools(t *testing.T) {
 	}
 
 	createOp := clause.Association{Association: "Tools", Type: clause.OpCreate, Values: []interface{}{Tools{Name: "wrench"}}}
-	if rows, err := gorm.G[User](DB).Where("id = ?", user.ID).Set(createOp).Update(ctx); err != nil {
+	if rows, err := ormy.G[User](DB).Where("id = ?", user.ID).Set(createOp).Update(ctx); err != nil {
 		t.Fatalf("create tools: %v", err)
 	} else if rows != 0 {
 		t.Fatalf("rows %d", rows)
@@ -547,7 +547,7 @@ func TestClauseAssociationSetUpdatePolymorphicTools(t *testing.T) {
 	AssertAssociationCount(t, user, "Tools", 1, "after create tool")
 
 	unlinkOp := clause.Association{Association: "Tools", Type: clause.OpUnlink}
-	if rows, err := gorm.G[User](DB).Where("id = ?", user.ID).Set(unlinkOp).Update(ctx); err != nil {
+	if rows, err := ormy.G[User](DB).Where("id = ?", user.ID).Set(unlinkOp).Update(ctx); err != nil {
 		t.Fatalf("unlink tools: %v", err)
 	} else if rows != 0 {
 		t.Fatalf("rows %d", rows)
@@ -564,7 +564,7 @@ func TestClauseAssociationSetUpdateInvalidAssociation(t *testing.T) {
 	}
 
 	assocOp := clause.Association{Association: "Invalid", Type: clause.OpCreate}
-	if _, err := gorm.G[User](DB).Where("id = ?", user.ID).Set(assocOp).Update(ctx); err == nil {
+	if _, err := ormy.G[User](DB).Where("id = ?", user.ID).Set(assocOp).Update(ctx); err == nil {
 		t.Fatalf("expected error for invalid association, got nil")
 	}
 }
@@ -573,7 +573,7 @@ func TestClauseAssociationSetUpdateInvalidAssociation(t *testing.T) {
 func TestClauseAssociationSetUpdateNoOwnerMatch(t *testing.T) {
 	ctx := context.Background()
 	assocOp := clause.Association{Association: "Pets", Type: clause.OpCreate, Set: []clause.Assignment{{Column: clause.Column{Name: "name"}, Value: "won't-create"}}}
-	if rows, err := gorm.G[User](DB).Where("id = ?", -1).Set(assocOp).Update(ctx); err != nil {
+	if rows, err := ormy.G[User](DB).Where("id = ?", -1).Set(assocOp).Update(ctx); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	} else if rows != 0 {
 		t.Fatalf("expected 0 rows, got %d", rows)
@@ -592,7 +592,7 @@ func TestClauseAssociationSetUpdateAndDelete(t *testing.T) {
 
 	// Update pet name via OpUpdate
 	updOp := clause.Association{Association: "Pets", Type: clause.OpUpdate, Set: []clause.Assignment{{Column: clause.Column{Name: "name"}, Value: "x"}}}
-	if _, err := gorm.G[User](DB).Where("id = ?", user.ID).Set(updOp).Update(ctx); err != nil {
+	if _, err := ormy.G[User](DB).Where("id = ?", user.ID).Set(updOp).Update(ctx); err != nil {
 		t.Fatalf("OpUpdate failed: %v", err)
 	}
 	var got User
@@ -605,7 +605,7 @@ func TestClauseAssociationSetUpdateAndDelete(t *testing.T) {
 
 	// Delete pets via OpDelete
 	delOp := clause.Association{Association: "Pets", Type: clause.OpDelete}
-	if _, err := gorm.G[User](DB).Where("id = ?", user.ID).Set(delOp).Update(ctx); err != nil {
+	if _, err := ormy.G[User](DB).Where("id = ?", user.ID).Set(delOp).Update(ctx); err != nil {
 		t.Fatalf("OpDelete failed: %v", err)
 	}
 	AssertAssociationCount(t, user, "Pets", 0, "after delete")
@@ -622,7 +622,7 @@ func TestClauseAssociationSetUpdateAndDeleteHasOne(t *testing.T) {
 	AssertAssociationCount(t, user, "NamedPet", 1, "before")
 
 	upd := clause.Association{Association: "NamedPet", Type: clause.OpUpdate, Set: []clause.Assignment{{Column: clause.Column{Name: "name"}, Value: "np-after"}}}
-	if _, err := gorm.G[User](DB).Where("id = ?", user.ID).Set(upd).Update(ctx); err != nil {
+	if _, err := ormy.G[User](DB).Where("id = ?", user.ID).Set(upd).Update(ctx); err != nil {
 		t.Fatalf("OpUpdate has-one failed: %v", err)
 	}
 	var u1 User
@@ -634,7 +634,7 @@ func TestClauseAssociationSetUpdateAndDeleteHasOne(t *testing.T) {
 	}
 
 	del := clause.Association{Association: "NamedPet", Type: clause.OpDelete}
-	if _, err := gorm.G[User](DB).Where("id = ?", user.ID).Set(del).Update(ctx); err != nil {
+	if _, err := ormy.G[User](DB).Where("id = ?", user.ID).Set(del).Update(ctx); err != nil {
 		t.Fatalf("OpDelete has-one failed: %v", err)
 	}
 	AssertAssociationCount(t, user, "NamedPet", 0, "after delete")
@@ -684,7 +684,7 @@ func TestClauseAssociationSetUpdateAndDeleteBelongsTo(t *testing.T) {
 
 	// Update company name via OpUpdate
 	upd := clause.Association{Association: "Company", Type: clause.OpUpdate, Set: []clause.Assignment{{Column: clause.Column{Name: "name"}, Value: "Electronics-New"}}}
-	if _, err := gorm.G[User](DB).Where("id = ?", user.ID).Set(upd).Update(ctx); err != nil {
+	if _, err := ormy.G[User](DB).Where("id = ?", user.ID).Set(upd).Update(ctx); err != nil {
 		t.Fatalf("OpUpdate belongs-to failed: %v", err)
 	}
 
@@ -699,7 +699,7 @@ func TestClauseAssociationSetUpdateAndDeleteBelongsTo(t *testing.T) {
 
 	// Unlink company association via OpUnlink (instead of OpDelete which would try to delete the company record)
 	unlink := clause.Association{Association: "Company", Type: clause.OpUnlink}
-	if _, err := gorm.G[User](DB).Where("id = ?", user.ID).Set(unlink).Update(ctx); err != nil {
+	if _, err := ormy.G[User](DB).Where("id = ?", user.ID).Set(unlink).Update(ctx); err != nil {
 		t.Fatalf("OpUnlink belongs-to failed: %v", err)
 	}
 
@@ -730,7 +730,7 @@ func TestClauseAssociationSetUpdateAndDeleteMany2Many(t *testing.T) {
 	AssertAssociationCount(t, user, "Languages", 2, "before")
 
 	upd := clause.Association{Association: "Languages", Type: clause.OpUpdate, Set: []clause.Assignment{{Column: clause.Column{Name: "name"}, Value: "Espanol"}}, Conditions: []clause.Expression{clause.Eq{Column: clause.Column{Name: "code"}, Value: "es"}}}
-	if _, err := gorm.G[User](DB).Where("id = ?", user.ID).Set(upd).Update(ctx); err != nil {
+	if _, err := ormy.G[User](DB).Where("id = ?", user.ID).Set(upd).Update(ctx); err != nil {
 		t.Fatalf("OpUpdate m2m failed: %v", err)
 	}
 	var es Language
@@ -742,7 +742,7 @@ func TestClauseAssociationSetUpdateAndDeleteMany2Many(t *testing.T) {
 	}
 
 	del := clause.Association{Association: "Languages", Type: clause.OpDelete, Conditions: []clause.Expression{clause.Eq{Column: clause.Column{Name: "code"}, Value: "es"}}}
-	if _, err := gorm.G[User](DB).Where("id = ?", user.ID).Set(del).Update(ctx); err != nil {
+	if _, err := ormy.G[User](DB).Where("id = ?", user.ID).Set(del).Update(ctx); err != nil {
 		t.Fatalf("OpDelete m2m failed: %v", err)
 	}
 	AssertAssociationCount(t, user, "Languages", 1, "after delete one")
@@ -773,7 +773,7 @@ func TestClauseAssociationSetUpdateAndDeleteManyOwnersHasMany(t *testing.T) {
 	AssertAssociationCount(t, u2, "Pets", 1, "before")
 
 	upd := clause.Association{Association: "Pets", Type: clause.OpUpdate, Set: []clause.Assignment{{Column: clause.Column{Name: "name"}, Value: "x"}}}
-	if _, err := gorm.G[User](DB).Where("id IN ?", []uint{u1.ID, u2.ID}).Set(upd).Update(ctx); err != nil {
+	if _, err := ormy.G[User](DB).Where("id IN ?", []uint{u1.ID, u2.ID}).Set(upd).Update(ctx); err != nil {
 		t.Fatalf("OpUpdate has-many failed: %v", err)
 	}
 	var got1, got2 User
@@ -791,7 +791,7 @@ func TestClauseAssociationSetUpdateAndDeleteManyOwnersHasMany(t *testing.T) {
 	}
 
 	del := clause.Association{Association: "Pets", Type: clause.OpDelete}
-	if _, err := gorm.G[User](DB).Where("id IN ?", []uint{u1.ID, u2.ID}).Set(del).Update(ctx); err != nil {
+	if _, err := ormy.G[User](DB).Where("id IN ?", []uint{u1.ID, u2.ID}).Set(del).Update(ctx); err != nil {
 		t.Fatalf("OpDelete has-many failed: %v", err)
 	}
 	AssertAssociationCount(t, u1, "Pets", 0, "after delete")
@@ -829,7 +829,7 @@ func TestClauseAssociationSetUpdateAndDeleteManyOwnersBelongsTo(t *testing.T) {
 
 	// Update companies via OpUpdate for multiple users
 	upd := clause.Association{Association: "Company", Type: clause.OpUpdate, Set: []clause.Assignment{{Column: clause.Column{Name: "name"}, Value: "Category-New"}}}
-	if _, err := gorm.G[User](DB).Where("id IN ?", []uint{u1.ID, u2.ID}).Set(upd).Update(ctx); err != nil {
+	if _, err := ormy.G[User](DB).Where("id IN ?", []uint{u1.ID, u2.ID}).Set(upd).Update(ctx); err != nil {
 		t.Fatalf("OpUpdate belongs-to failed: %v", err)
 	}
 
@@ -848,7 +848,7 @@ func TestClauseAssociationSetUpdateAndDeleteManyOwnersBelongsTo(t *testing.T) {
 
 	// Unlink companies via OpUnlink for multiple users (instead of OpDelete which would try to delete the company records)
 	unlink := clause.Association{Association: "Company", Type: clause.OpUnlink}
-	if _, err := gorm.G[User](DB).Where("id IN ?", []uint{u1.ID, u2.ID}).Set(unlink).Update(ctx); err != nil {
+	if _, err := ormy.G[User](DB).Where("id IN ?", []uint{u1.ID, u2.ID}).Set(unlink).Update(ctx); err != nil {
 		t.Fatalf("OpUnlink belongs-to failed: %v", err)
 	}
 
@@ -890,7 +890,7 @@ func TestClauseAssociationSetUpdateAndDeleteManyOwnersMany2Many(t *testing.T) {
 	AssertAssociationCount(t, u2, "Languages", 2, "before")
 
 	upd := clause.Association{Association: "Languages", Type: clause.OpUpdate, Set: []clause.Assignment{{Column: clause.Column{Name: "name"}, Value: "ZZZ"}}, Conditions: []clause.Expression{clause.Eq{Column: clause.Column{Name: "code"}, Value: "zz"}}}
-	if _, err := gorm.G[User](DB).Where("id IN ?", []uint{u1.ID, u2.ID}).Set(upd).Update(ctx); err != nil {
+	if _, err := ormy.G[User](DB).Where("id IN ?", []uint{u1.ID, u2.ID}).Set(upd).Update(ctx); err != nil {
 		t.Fatalf("OpUpdate m2m failed: %v", err)
 	}
 	var l Language
@@ -902,7 +902,7 @@ func TestClauseAssociationSetUpdateAndDeleteManyOwnersMany2Many(t *testing.T) {
 	}
 
 	del := clause.Association{Association: "Languages", Type: clause.OpDelete, Conditions: []clause.Expression{clause.Eq{Column: clause.Column{Name: "code"}, Value: "zz"}}}
-	if _, err := gorm.G[User](DB).Where("id IN ?", []uint{u1.ID, u2.ID}).Set(del).Update(ctx); err != nil {
+	if _, err := ormy.G[User](DB).Where("id IN ?", []uint{u1.ID, u2.ID}).Set(del).Update(ctx); err != nil {
 		t.Fatalf("OpDelete m2m failed: %v", err)
 	}
 	AssertAssociationCount(t, u1, "Languages", 1, "after delete")
@@ -924,7 +924,7 @@ func TestClauseAssociationSetUpdateHasOneCreateValues(t *testing.T) {
 		Values:      []interface{}{Pet{Name: "named-pet"}},
 	}
 
-	rows, err := gorm.G[User](DB).Where("id = ?", user.ID).Set(assocOp).Update(ctx)
+	rows, err := ormy.G[User](DB).Where("id = ?", user.ID).Set(assocOp).Update(ctx)
 	if err != nil {
 		t.Fatalf("Set Update has-one create values failed: %v", err)
 	}
@@ -953,7 +953,7 @@ func TestClauseAssociationSetUpdateHasManyClear(t *testing.T) {
 	AssertAssociationCount(t, user, "Pets", 2, "before clear")
 
 	assocOp := clause.Association{Association: "Pets", Type: clause.OpUnlink}
-	if rows, err := gorm.G[User](DB).Where("id = ?", user.ID).Set(assocOp).Update(ctx); err != nil {
+	if rows, err := ormy.G[User](DB).Where("id = ?", user.ID).Set(assocOp).Update(ctx); err != nil {
 		t.Fatalf("Set Update has-many clear failed: %v", err)
 	} else if rows != 0 {
 		t.Fatalf("expected 0 rows affected for association-only update, got %d", rows)
@@ -987,7 +987,7 @@ func TestClauseAssociationSetUpdateManyToManyUnlink(t *testing.T) {
 		Type:        clause.OpUnlink,
 		Conditions:  []clause.Expression{clause.Eq{Column: clause.Column{Name: "code"}, Value: "es"}},
 	}
-	if rows, err := gorm.G[User](DB).Where("id = ?", user.ID).Set(assocOp).Update(ctx); err != nil {
+	if rows, err := ormy.G[User](DB).Where("id = ?", user.ID).Set(assocOp).Update(ctx); err != nil {
 		t.Fatalf("Set Update many-to-many unlink failed: %v", err)
 	} else if rows != 0 {
 		t.Fatalf("expected 0 rows affected for association-only update, got %d", rows)
@@ -1008,7 +1008,7 @@ func TestClauseAssociationSetUpdatePolymorphicCreate(t *testing.T) {
 		Type:        clause.OpCreate,
 		Set:         []clause.Assignment{{Column: clause.Column{Name: "name"}, Value: "yo-yo"}},
 	}
-	if rows, err := gorm.G[User](DB).Where("id = ?", user.ID).Set(assocOp).Update(ctx); err != nil {
+	if rows, err := ormy.G[User](DB).Where("id = ?", user.ID).Set(assocOp).Update(ctx); err != nil {
 		t.Fatalf("Set Update polymorphic create failed: %v", err)
 	} else if rows != 0 {
 		t.Fatalf("expected 0 rows affected for association-only update, got %d", rows)
@@ -1031,7 +1031,7 @@ func TestClauseAssociationSetUpdateMultipleOwners(t *testing.T) {
 	}
 
 	assocOp := clause.Association{Association: "Pets", Type: clause.OpCreate, Set: []clause.Assignment{{Column: clause.Column{Name: "name"}, Value: "multi-pet"}}}
-	if rows, err := gorm.G[User](DB).Where("name IN ?", []string{u1.Name, u2.Name}).Set(assocOp).Update(ctx); err != nil {
+	if rows, err := ormy.G[User](DB).Where("name IN ?", []string{u1.Name, u2.Name}).Set(assocOp).Update(ctx); err != nil {
 		t.Fatalf("Set Update multi owners failed: %v", err)
 	} else if rows != 0 {
 		t.Fatalf("expected 0 rows affected for association-only update, got %d", rows)

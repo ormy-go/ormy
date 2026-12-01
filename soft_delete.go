@@ -1,4 +1,4 @@
-package gorm
+package ormy
 
 import (
 	"database/sql"
@@ -7,8 +7,8 @@ import (
 	"reflect"
 
 	"github.com/jinzhu/now"
-	"gorm.io/gorm/clause"
-	"gorm.io/gorm/schema"
+	"github.com/ormy-go/ormy/clause"
+	"github.com/ormy-go/ormy/schema"
 )
 
 type DeletedAt sql.NullTime

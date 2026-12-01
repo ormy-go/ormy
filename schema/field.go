@@ -12,8 +12,8 @@ import (
 	"time"
 
 	"github.com/jinzhu/now"
-	"gorm.io/gorm/clause"
-	"gorm.io/gorm/utils"
+	"github.com/ormy-go/ormy/clause"
+	"github.com/ormy-go/ormy/utils"
 )
 
 // special types' reflect type
@@ -92,7 +92,7 @@ type Field struct {
 	NewValuePool           FieldNewValuePool
 
 	// In some db (e.g. MySQL), Unique and UniqueIndex are indistinguishable.
-	// When a column has a (not Mul) UniqueIndex, Migrator always reports its gorm.ColumnType is Unique.
+	// When a column has a (not Mul) UniqueIndex, Migrator always reports its ormy.ColumnType is Unique.
 	// It causes field unnecessarily migration.
 	// Therefore, we need to record the UniqueIndex on this column (exclude Mul UniqueIndex) for MigrateColumnUnique.
 	UniqueIndex string

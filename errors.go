@@ -1,9 +1,9 @@
-package gorm
+package ormy
 
 import (
 	"errors"
 
-	"gorm.io/gorm/logger"
+	"github.com/ormy-go/ormy/logger"
 )
 
 var (

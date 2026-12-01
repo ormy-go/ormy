@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"gorm.io/gorm/internal/lru"
+	"github.com/ormy-go/ormy/internal/lru"
 )
 
 type Stmt struct {

@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"gorm.io/gorm/logger"
+	"github.com/ormy-go/ormy/logger"
 )
 
 type Tracer struct {

@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"gorm.io/gorm"
-	. "gorm.io/gorm/utils/tests"
+	"github.com/ormy-go/ormy"
+	. "github.com/ormy-go/ormy/utils/tests"
 )
 
 func TestEmbeddedStruct(t *testing.T) {
@@ -53,7 +53,7 @@ func TestEmbeddedStruct(t *testing.T) {
 		}
 	}
 
-	stmt := gorm.Statement{DB: DB}
+	stmt := ormy.Statement{DB: DB}
 	if err := stmt.Parse(&EngadgetPost{}); err != nil {
 		t.Fatalf("failed to parse embedded struct")
 	} else if len(stmt.Schema.PrimaryFields) != 1 {
@@ -219,7 +219,7 @@ func (c *Content) Scan(src interface{}) error {
 
 func TestEmbeddedScanValuer(t *testing.T) {
 	type HNPost struct {
-		gorm.Model
+		ormy.Model
 		Content
 	}
 
@@ -237,7 +237,7 @@ func TestEmbeddedScanValuer(t *testing.T) {
 
 func TestEmbeddedRelations(t *testing.T) {
 	type EmbUser struct {
-		gorm.Model
+		ormy.Model
 		Name      string
 		Age       uint
 		Languages []Language `gorm:"many2many:EmbUserSpeak;"`

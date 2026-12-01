@@ -5,9 +5,9 @@ import (
 	"sync"
 	"testing"
 
-	"gorm.io/gorm"
-	"gorm.io/gorm/schema"
-	"gorm.io/gorm/utils/tests"
+	"github.com/ormy-go/ormy"
+	"github.com/ormy-go/ormy/schema"
+	"github.com/ormy-go/ormy/utils/tests"
 )
 
 func TestParseSchema(t *testing.T) {
@@ -201,7 +201,7 @@ func TestNestedModel(t *testing.T) {
 
 func TestEmbeddedStruct(t *testing.T) {
 	type CorpBase struct {
-		gorm.Model
+		ormy.Model
 		OwnerID string
 	}
 
@@ -269,7 +269,7 @@ func (ns CustomizedNamingStrategy) ColumnName(table, column string) string {
 
 func TestEmbeddedStructForCustomizedNamingStrategy(t *testing.T) {
 	type CorpBase struct {
-		gorm.Model
+		ormy.Model
 		OwnerID string
 	}
 

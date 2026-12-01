@@ -1,4 +1,4 @@
-package gorm
+package ormy
 
 import (
 	"context"
@@ -8,8 +8,8 @@ import (
 	"sort"
 	"time"
 
-	"gorm.io/gorm/schema"
-	"gorm.io/gorm/utils"
+	"github.com/ormy-go/ormy/schema"
+	"github.com/ormy-go/ormy/utils"
 )
 
 func initializeCallbacks(db *DB) *callbacks {

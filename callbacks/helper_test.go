@@ -4,8 +4,8 @@ import (
 	"reflect"
 	"testing"
 
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
+	"github.com/ormy-go/ormy"
+	"github.com/ormy-go/ormy/clause"
 )
 
 func TestLoadOrStoreVisitMap(t *testing.T) {
@@ -88,7 +88,7 @@ func TestConvertMapToValuesForCreate(t *testing.T) {
 
 	for _, tc := range testCase {
 		t.Run(tc.name, func(t *testing.T) {
-			actual := ConvertMapToValuesForCreate(&gorm.Statement{}, tc.input)
+			actual := ConvertMapToValuesForCreate(&ormy.Statement{}, tc.input)
 			if !reflect.DeepEqual(actual, tc.expect) {
 				t.Errorf("expect %v got %v", tc.expect, actual)
 			}
@@ -146,7 +146,7 @@ func TestConvertSliceOfMapToValuesForCreate(t *testing.T) {
 
 	for _, tc := range testCase {
 		t.Run(tc.name, func(t *testing.T) {
-			actual := ConvertSliceOfMapToValuesForCreate(&gorm.Statement{}, tc.input)
+			actual := ConvertSliceOfMapToValuesForCreate(&ormy.Statement{}, tc.input)
 
 			if !reflect.DeepEqual(actual, tc.expect) {
 				t.Errorf("expected %v but got %v", tc.expect, actual)

@@ -8,12 +8,12 @@ import (
 	"strings"
 	"testing"
 
-	"gorm.io/gorm"
-	. "gorm.io/gorm/utils/tests"
+	"github.com/ormy-go/ormy"
+	. "github.com/ormy-go/ormy/utils/tests"
 )
 
 type Product struct {
-	gorm.Model
+	ormy.Model
 	Name                  string
 	Code                  string
 	Price                 float64
@@ -28,7 +28,7 @@ type Product struct {
 	AfterDeleteCallTimes  int64
 }
 
-func (s *Product) BeforeCreate(tx *gorm.DB) (err error) {
+func (s *Product) BeforeCreate(tx *ormy.DB) (err error) {
 	if s.Code == "Invalid" {
 		err = errors.New("invalid product")
 	}
@@ -36,7 +36,7 @@ func (s *Product) BeforeCreate(tx *gorm.DB) (err error) {
 	return
 }
 
-func (s *Product) BeforeUpdate(tx *gorm.DB) (err error) {
+func (s *Product) BeforeUpdate(tx *ormy.DB) (err error) {
 	if s.Code == "dont_update" {
 		err = errors.New("can't update")
 	}
@@ -44,7 +44,7 @@ func (s *Product) BeforeUpdate(tx *gorm.DB) (err error) {
 	return
 }
 
-func (s *Product) BeforeSave(tx *gorm.DB) (err error) {
+func (s *Product) BeforeSave(tx *ormy.DB) (err error) {
 	if s.Code == "dont_save" {
 		err = errors.New("can't save")
 	}
@@ -52,21 +52,21 @@ func (s *Product) BeforeSave(tx *gorm.DB) (err error) {
 	return
 }
 
-func (s *Product) AfterFind(tx *gorm.DB) (err error) {
+func (s *Product) AfterFind(tx *ormy.DB) (err error) {
 	s.AfterFindCallTimes = s.AfterFindCallTimes + 1
 	return
 }
 
-func (s *Product) AfterCreate(tx *gorm.DB) (err error) {
+func (s *Product) AfterCreate(tx *ormy.DB) (err error) {
 	return tx.Model(s).UpdateColumn("AfterCreateCallTimes", s.AfterCreateCallTimes+1).Error
 }
 
-func (s *Product) AfterUpdate(tx *gorm.DB) (err error) {
+func (s *Product) AfterUpdate(tx *ormy.DB) (err error) {
 	s.AfterUpdateCallTimes = s.AfterUpdateCallTimes + 1
 	return
 }
 
-func (s *Product) AfterSave(tx *gorm.DB) (err error) {
+func (s *Product) AfterSave(tx *ormy.DB) (err error) {
 	if s.Code == "after_save_error" {
 		err = errors.New("can't save")
 	}
@@ -74,7 +74,7 @@ func (s *Product) AfterSave(tx *gorm.DB) (err error) {
 	return
 }
 
-func (s *Product) BeforeDelete(tx *gorm.DB) (err error) {
+func (s *Product) BeforeDelete(tx *ormy.DB) (err error) {
 	if s.Code == "dont_delete" {
 		err = errors.New("can't delete")
 	}
@@ -82,7 +82,7 @@ func (s *Product) BeforeDelete(tx *gorm.DB) (err error) {
 	return
 }
 
-func (s *Product) AfterDelete(tx *gorm.DB) (err error) {
+func (s *Product) AfterDelete(tx *ormy.DB) (err error) {
 	if s.Code == "after_delete_error" {
 		err = errors.New("can't delete")
 	}
@@ -213,14 +213,14 @@ func TestCallbacksWithErrors(t *testing.T) {
 }
 
 type Product2 struct {
-	gorm.Model
+	ormy.Model
 	Name  string
 	Code  string
 	Price int64
 	Owner string
 }
 
-func (s Product2) BeforeCreate(tx *gorm.DB) (err error) {
+func (s Product2) BeforeCreate(tx *ormy.DB) (err error) {
 	if !strings.HasSuffix(s.Name, "_clone") {
 		newProduft := s
 		newProduft.Price *= 2
@@ -235,7 +235,7 @@ func (s Product2) BeforeCreate(tx *gorm.DB) (err error) {
 	return nil
 }
 
-func (s *Product2) BeforeUpdate(tx *gorm.DB) (err error) {
+func (s *Product2) BeforeUpdate(tx *ormy.DB) (err error) {
 	tx.Statement.Where("owner != ?", "admin")
 	return
 }
@@ -298,19 +298,19 @@ func TestUseDBInHooks(t *testing.T) {
 }
 
 type Product3 struct {
-	gorm.Model
+	ormy.Model
 	Name  string
 	Code  string
 	Price int64
 	Owner string
 }
 
-func (s Product3) BeforeCreate(tx *gorm.DB) (err error) {
+func (s Product3) BeforeCreate(tx *ormy.DB) (err error) {
 	tx.Statement.SetColumn("Price", s.Price+100)
 	return nil
 }
 
-func (s Product3) BeforeUpdate(tx *gorm.DB) (err error) {
+func (s Product3) BeforeUpdate(tx *ormy.DB) (err error) {
 	if tx.Statement.Changed() {
 		tx.Statement.SetColumn("Price", s.Price+10)
 	}
@@ -388,7 +388,7 @@ func TestSetColumn(t *testing.T) {
 		t.Errorf("invalid data after update, got %+v", product)
 	}
 
-	DB.Model(&product).Session(&gorm.Session{SkipHooks: true}).Updates(Product3{Code: "L1216"})
+	DB.Model(&product).Session(&ormy.Session{SkipHooks: true}).Updates(Product3{Code: "L1216"})
 	if product.Price != 320 || product.Code != "L1216" {
 		t.Errorf("invalid data after update, got %+v", product)
 	}
@@ -399,7 +399,7 @@ func TestSetColumn(t *testing.T) {
 	AssertEqual(t, result2, product)
 
 	product2 := Product3{Name: "Product", Price: 0}
-	DB.Session(&gorm.Session{SkipHooks: true}).Create(&product2)
+	DB.Session(&ormy.Session{SkipHooks: true}).Create(&product2)
 
 	if product2.Price != 0 {
 		t.Errorf("invalid price after create without hooks, got %+v", product2)
@@ -458,7 +458,7 @@ func TestHooksForSlice(t *testing.T) {
 }
 
 type Product4 struct {
-	gorm.Model
+	ormy.Model
 	Name  string
 	Code  string
 	Price int64
@@ -467,20 +467,20 @@ type Product4 struct {
 }
 
 type ProductItem struct {
-	gorm.Model
+	ormy.Model
 	Code               string
 	Product4ID         uint
 	AfterFindCallTimes int
 }
 
-func (pi ProductItem) BeforeCreate(*gorm.DB) error {
+func (pi ProductItem) BeforeCreate(*ormy.DB) error {
 	if pi.Code == "invalid" {
 		return errors.New("invalid item")
 	}
 	return nil
 }
 
-func (pi *ProductItem) AfterFind(*gorm.DB) error {
+func (pi *ProductItem) AfterFind(*ormy.DB) error {
 	pi.AfterFindCallTimes = pi.AfterFindCallTimes + 1
 	return nil
 }
@@ -508,7 +508,7 @@ func TestFailedToSaveAssociationShouldRollback(t *testing.T) {
 	}
 
 	var productWithItem Product4
-	if err := DB.Session(&gorm.Session{SkipHooks: true}).Preload("Item").First(&productWithItem, "name = ?", product.Name).Error; err != nil {
+	if err := DB.Session(&ormy.Session{SkipHooks: true}).Preload("Item").First(&productWithItem, "name = ?", product.Name).Error; err != nil {
 		t.Errorf("should find product, but got error %v", err)
 	}
 
@@ -518,13 +518,13 @@ func TestFailedToSaveAssociationShouldRollback(t *testing.T) {
 }
 
 type Product5 struct {
-	gorm.Model
+	ormy.Model
 	Name string
 }
 
 var beforeUpdateCall int
 
-func (p *Product5) BeforeUpdate(*gorm.DB) error {
+func (p *Product5) BeforeUpdate(*ormy.DB) error {
 	beforeUpdateCall = beforeUpdateCall + 1
 	return nil
 }
@@ -545,7 +545,7 @@ func TestUpdateCallbacks(t *testing.T) {
 	}
 
 	err = DB.Model(Product5{}).Where("id", p.ID).Update("name", "update_name_2").Error
-	if !errors.Is(err, gorm.ErrInvalidValue) {
+	if !errors.Is(err, ormy.ErrInvalidValue) {
 		t.Fatalf("should got RecordNotFound, but got %v", err)
 	}
 	if beforeUpdateCall != 1 {
@@ -561,7 +561,7 @@ func TestUpdateCallbacks(t *testing.T) {
 	}
 
 	err = DB.Model([1]Product5{p}).Update("name", "update_name_4").Error
-	if !errors.Is(err, gorm.ErrInvalidValue) {
+	if !errors.Is(err, ormy.ErrInvalidValue) {
 		t.Fatalf("should got RecordNotFound, but got %v", err)
 	}
 	if beforeUpdateCall != 2 {
@@ -570,17 +570,17 @@ func TestUpdateCallbacks(t *testing.T) {
 }
 
 type Product6 struct {
-	gorm.Model
+	ormy.Model
 	Name string
 	Item *ProductItem2
 }
 
 type ProductItem2 struct {
-	gorm.Model
+	ormy.Model
 	Product6ID uint
 }
 
-func (p *Product6) BeforeDelete(tx *gorm.DB) error {
+func (p *Product6) BeforeDelete(tx *ormy.DB) error {
 	if err := tx.Delete(&p.Item).Error; err != nil {
 		return err
 	}
@@ -588,7 +588,7 @@ func (p *Product6) BeforeDelete(tx *gorm.DB) error {
 }
 
 func TestPropagateUnscoped(t *testing.T) {
-	_DB, err := OpenTestConnection(&gorm.Config{
+	_DB, err := OpenTestConnection(&ormy.Config{
 		PropagateUnscoped: true,
 	})
 	if err != nil {

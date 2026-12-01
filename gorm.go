@@ -1,6 +1,6 @@
 // Package gorm is a full-featured, developer-friendly ORM for Golang.
 // See https://gorm.io for documentation and community.
-package gorm
+package ormy
 
 import (
 	"context"
@@ -11,9 +11,9 @@ import (
 	"sync"
 	"time"
 
-	"gorm.io/gorm/clause"
-	"gorm.io/gorm/logger"
-	"gorm.io/gorm/schema"
+	"github.com/ormy-go/ormy/clause"
+	"github.com/ormy-go/ormy/logger"
+	"github.com/ormy-go/ormy/schema"
 )
 
 // for Config.cacheStore store PreparedStmtDB key
@@ -545,7 +545,7 @@ func (db *DB) Use(plugin Plugin) error {
 
 // ToSQL for generate SQL string.
 //
-//	db.ToSQL(func(tx *gorm.DB) *gorm.DB {
+//	db.ToSQL(func(tx *ormy.DB) *ormy.DB {
 //			return tx.Model(&User{}).Where(&User{Name: "foo", Age: 20})
 //				.Limit(10).Offset(5)
 //				.Order("name ASC")

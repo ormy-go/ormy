@@ -1,11 +1,11 @@
-package gorm
+package ormy
 
 import (
 	"fmt"
 	"reflect"
 	"testing"
 
-	"gorm.io/gorm/clause"
+	"github.com/ormy-go/ormy/clause"
 )
 
 func TestWhereCloneCorruption(t *testing.T) {

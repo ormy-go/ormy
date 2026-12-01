@@ -1,4 +1,4 @@
-package gorm
+package ormy
 
 import "time"
 
@@ -6,7 +6,7 @@ import "time"
 // It may be embedded into your model or you may build your own model without it
 //
 //	type User struct {
-//	  gorm.Model
+//	  ormy.Model
 //	}
 type Model struct {
 	ID        uint `gorm:"primarykey"`

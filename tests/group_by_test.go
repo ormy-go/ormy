@@ -3,7 +3,7 @@ package tests_test
 import (
 	"testing"
 
-	. "gorm.io/gorm/utils/tests"
+	. "github.com/ormy-go/ormy/utils/tests"
 )
 
 func TestGroupBy(t *testing.T) {

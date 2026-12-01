@@ -4,12 +4,12 @@ import (
 	"reflect"
 	"sort"
 
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
+	"github.com/ormy-go/ormy"
+	"github.com/ormy-go/ormy/clause"
 )
 
 // ConvertMapToValuesForCreate convert map to values
-func ConvertMapToValuesForCreate(stmt *gorm.Statement, mapValue map[string]interface{}) (values clause.Values) {
+func ConvertMapToValuesForCreate(stmt *ormy.Statement, mapValue map[string]interface{}) (values clause.Values) {
 	values.Columns = make([]clause.Column, 0, len(mapValue))
 	selectColumns, restricted := stmt.SelectAndOmitColumns(true, false)
 
@@ -40,13 +40,13 @@ func ConvertMapToValuesForCreate(stmt *gorm.Statement, mapValue map[string]inter
 }
 
 // ConvertSliceOfMapToValuesForCreate convert slice of map to values
-func ConvertSliceOfMapToValuesForCreate(stmt *gorm.Statement, mapValues []map[string]interface{}) (values clause.Values) {
+func ConvertSliceOfMapToValuesForCreate(stmt *ormy.Statement, mapValues []map[string]interface{}) (values clause.Values) {
 	columns := make([]string, 0, len(mapValues))
 
 	// when the length of mapValues is zero,return directly here
 	// no need to call stmt.SelectAndOmitColumns method
 	if len(mapValues) == 0 {
-		stmt.AddError(gorm.ErrEmptySlice)
+		stmt.AddError(ormy.ErrEmptySlice)
 		return
 	}
 
@@ -93,20 +93,20 @@ func ConvertSliceOfMapToValuesForCreate(stmt *gorm.Statement, mapValues []map[st
 	return
 }
 
-func hasReturning(tx *gorm.DB, supportReturning bool) (bool, gorm.ScanMode) {
+func hasReturning(tx *ormy.DB, supportReturning bool) (bool, ormy.ScanMode) {
 	if supportReturning {
 		if c, ok := tx.Statement.Clauses["RETURNING"]; ok {
 			returning, _ := c.Expression.(clause.Returning)
 			if len(returning.Columns) == 0 || (len(returning.Columns) == 1 && returning.Columns[0].Name == "*") {
 				return true, 0
 			}
-			return true, gorm.ScanUpdate
+			return true, ormy.ScanUpdate
 		}
 	}
 	return false, 0
 }
 
-func checkMissingWhereConditions(db *gorm.DB) {
+func checkMissingWhereConditions(db *ormy.DB) {
 	if !db.AllowGlobalUpdate && db.Error == nil {
 		where, withCondition := db.Statement.Clauses["WHERE"]
 		if withCondition {
@@ -116,7 +116,7 @@ func checkMissingWhereConditions(db *gorm.DB) {
 			}
 		}
 		if !withCondition {
-			db.AddError(gorm.ErrMissingWhereClause)
+			db.AddError(ormy.ErrMissingWhereClause)
 		}
 		return
 	}

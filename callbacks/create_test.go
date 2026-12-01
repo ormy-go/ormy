@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
-	"gorm.io/gorm/schema"
+	"github.com/ormy-go/ormy"
+	"github.com/ormy-go/ormy/clause"
+	"github.com/ormy-go/ormy/schema"
 )
 
 var schemaCache = &sync.Map{}
@@ -40,12 +40,12 @@ func TestConvertToCreateValues_DestType_Slice(t *testing.T) {
 			Age:   19,
 		},
 	}
-	stmt := &gorm.Statement{
-		DB: &gorm.DB{
-			Config: &gorm.Config{
+	stmt := &ormy.Statement{
+		DB: &ormy.DB{
+			Config: &ormy.Config{
 				NowFunc: func() time.Time { return time.Time{} },
 			},
-			Statement: &gorm.Statement{
+			Statement: &ormy.Statement{
 				Settings: sync.Map{},
 				Schema:   s,
 			},

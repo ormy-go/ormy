@@ -4,20 +4,20 @@ import (
 	"context"
 	"testing"
 
-	"gorm.io/gorm"
-	. "gorm.io/gorm/utils/tests"
+	"github.com/ormy-go/ormy"
+	. "github.com/ormy-go/ormy/utils/tests"
 )
 
-func NameIn1And2(d *gorm.DB) *gorm.DB {
+func NameIn1And2(d *ormy.DB) *ormy.DB {
 	return d.Where("name in (?)", []string{"ScopeUser1", "ScopeUser2"})
 }
 
-func NameIn2And3(d *gorm.DB) *gorm.DB {
+func NameIn2And3(d *ormy.DB) *ormy.DB {
 	return d.Where("name in (?)", []string{"ScopeUser2", "ScopeUser3"})
 }
 
-func NameIn(names []string) func(d *gorm.DB) *gorm.DB {
-	return func(d *gorm.DB) *gorm.DB {
+func NameIn(names []string) func(d *ormy.DB) *ormy.DB {
+	return func(d *ormy.DB) *ormy.DB {
 		return d.Where("name in (?)", names)
 	}
 }
@@ -47,17 +47,17 @@ func TestScopes(t *testing.T) {
 		t.Errorf("Should found two users's name in 1, 3, but got %v", len(users3))
 	}
 
-	db := DB.Scopes(func(tx *gorm.DB) *gorm.DB {
+	db := DB.Scopes(func(tx *ormy.DB) *ormy.DB {
 		return tx.Table("custom_table")
-	}).Session(&gorm.Session{})
+	}).Session(&ormy.Session{})
 
 	db.AutoMigrate(&User{})
 	if db.Find(&User{}).Statement.Table != "custom_table" {
 		t.Errorf("failed to call Scopes")
 	}
 
-	result := DB.Scopes(NameIn1And2, func(tx *gorm.DB) *gorm.DB {
-		return tx.Session(&gorm.Session{})
+	result := DB.Scopes(NameIn1And2, func(tx *ormy.DB) *ormy.DB {
+		return tx.Session(&ormy.Session{})
 	}).Find(&users1)
 
 	if result.RowsAffected != 2 {
@@ -65,7 +65,7 @@ func TestScopes(t *testing.T) {
 	}
 
 	var maxId int64
-	userTable := func(db *gorm.DB) *gorm.DB {
+	userTable := func(db *ormy.DB) *ormy.DB {
 		return db.WithContext(context.Background()).Table("users")
 	}
 	if err := DB.Scopes(userTable).Select("max(id)").Scan(&maxId).Error; err != nil {
@@ -76,15 +76,15 @@ func TestScopes(t *testing.T) {
 func TestComplexScopes(t *testing.T) {
 	tests := []struct {
 		name     string
-		queryFn  func(tx *gorm.DB) *gorm.DB
+		queryFn  func(tx *ormy.DB) *ormy.DB
 		expected string
 	}{
 		{
 			name: "depth_1",
-			queryFn: func(tx *gorm.DB) *gorm.DB {
+			queryFn: func(tx *ormy.DB) *ormy.DB {
 				return tx.Scopes(
-					func(d *gorm.DB) *gorm.DB { return d.Where("a = 1") },
-					func(d *gorm.DB) *gorm.DB {
+					func(d *ormy.DB) *ormy.DB { return d.Where("a = 1") },
+					func(d *ormy.DB) *ormy.DB {
 						return d.Where(DB.Or("b = 2").Or("c = 3"))
 					},
 				).Find(&Language{})
@@ -92,10 +92,10 @@ func TestComplexScopes(t *testing.T) {
 			expected: `SELECT * FROM "languages" WHERE a = 1 AND (b = 2 OR c = 3)`,
 		}, {
 			name: "depth_1_pre_cond",
-			queryFn: func(tx *gorm.DB) *gorm.DB {
+			queryFn: func(tx *ormy.DB) *ormy.DB {
 				return tx.Where("z = 0").Scopes(
-					func(d *gorm.DB) *gorm.DB { return d.Where("a = 1") },
-					func(d *gorm.DB) *gorm.DB {
+					func(d *ormy.DB) *ormy.DB { return d.Where("a = 1") },
+					func(d *ormy.DB) *ormy.DB {
 						return d.Or(DB.Where("b = 2").Or("c = 3"))
 					},
 				).Find(&Language{})
@@ -103,18 +103,18 @@ func TestComplexScopes(t *testing.T) {
 			expected: `SELECT * FROM "languages" WHERE z = 0 AND a = 1 OR (b = 2 OR c = 3)`,
 		}, {
 			name: "depth_2",
-			queryFn: func(tx *gorm.DB) *gorm.DB {
+			queryFn: func(tx *ormy.DB) *ormy.DB {
 				return tx.Scopes(
-					func(d *gorm.DB) *gorm.DB { return d.Model(&Language{}) },
-					func(d *gorm.DB) *gorm.DB {
+					func(d *ormy.DB) *ormy.DB { return d.Model(&Language{}) },
+					func(d *ormy.DB) *ormy.DB {
 						return d.
 							Or(DB.Scopes(
-								func(d *gorm.DB) *gorm.DB { return d.Where("a = 1") },
-								func(d *gorm.DB) *gorm.DB { return d.Where("b = 2") },
+								func(d *ormy.DB) *ormy.DB { return d.Where("a = 1") },
+								func(d *ormy.DB) *ormy.DB { return d.Where("b = 2") },
 							)).
 							Or("c = 3")
 					},
-					func(d *gorm.DB) *gorm.DB { return d.Where("d = 4") },
+					func(d *ormy.DB) *ormy.DB { return d.Where("d = 4") },
 				).Find(&Language{})
 			},
 			expected: `SELECT * FROM "languages" WHERE d = 4 OR c = 3 OR (a = 1 AND b = 2)`,

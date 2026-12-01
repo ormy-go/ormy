@@ -10,7 +10,7 @@ import (
 	"os"
 	"time"
 
-	"gorm.io/gorm/utils"
+	"github.com/ormy-go/ormy/utils"
 )
 
 // ErrRecordNotFound record not found error

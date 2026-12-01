@@ -4,20 +4,20 @@ import (
 	"context"
 	"testing"
 
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
-	"gorm.io/gorm/schema"
+	"github.com/ormy-go/ormy"
+	"github.com/ormy-go/ormy/clause"
+	"github.com/ormy-go/ormy/schema"
 )
 
 // testDialector is a minimal Dialector implementation used only for unit tests in-memory.
 type testDialector struct{}
 
 func (d testDialector) Name() string                                   { return "test" }
-func (d testDialector) Initialize(*gorm.DB) error                      { return nil }
-func (d testDialector) Migrator(db *gorm.DB) gorm.Migrator             { return nil }
+func (d testDialector) Initialize(*ormy.DB) error                      { return nil }
+func (d testDialector) Migrator(db *ormy.DB) ormy.Migrator             { return nil }
 func (d testDialector) DataTypeOf(*schema.Field) string                { return "" }
 func (d testDialector) DefaultValueOf(*schema.Field) clause.Expression { return clause.Expr{} }
-func (d testDialector) BindVarTo(writer clause.Writer, stmt *gorm.Statement, v interface{}) {
+func (d testDialector) BindVarTo(writer clause.Writer, stmt *ormy.Statement, v interface{}) {
 	// write a simple placeholder
 	writer.WriteByte('?')
 }
@@ -25,11 +25,11 @@ func (d testDialector) QuoteTo(writer clause.Writer, s string)         { writer.
 func (d testDialector) Explain(sql string, vars ...interface{}) string { return sql }
 
 // newTestDB returns a minimal *DB with an initialized Statement suitable for unit tests
-func newTestDB() *gorm.DB {
+func newTestDB() *ormy.DB {
 	d := testDialector{}
-	cfg := &gorm.Config{Dialector: d}
-	db := &gorm.DB{Config: cfg}
-	stmt := &gorm.Statement{
+	cfg := &ormy.Config{Dialector: d}
+	db := &ormy.DB{Config: cfg}
+	stmt := &ormy.Statement{
 		DB:       db,
 		Clauses:  map[string]clause.Clause{},
 		Preloads: map[string][]interface{}{},
@@ -111,7 +111,7 @@ func TestChainableAPI(t *testing.T) {
 	}
 
 	// Scopes: just ensure calling Scopes doesn't panic and returns a DB
-	tx = tx.Scopes(func(d *gorm.DB) *gorm.DB { return d.Where("status = ?", "ok") })
+	tx = tx.Scopes(func(d *ormy.DB) *ormy.DB { return d.Where("status = ?", "ok") })
 	if tx == nil {
 		t.Fatalf("Scopes returned nil")
 	}
