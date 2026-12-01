@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 200" role="img" aria-label="ormy"><title>ormy</title>
+<g transform="translate(16 20) scale(0.762) translate(-145 -58)"><circle cx="182" cy="80" r="12" fill="#0E7C86"/>
+<circle cx="258" cy="80" r="12" fill="#0E7C86"/>
+<ellipse cx="220" cy="114" rx="54" ry="42" fill="#0E7C86"/>
+<circle cx="198" cy="106" r="16" fill="#FFFFFF"/>
+<circle cx="242" cy="106" r="16" fill="#FFFFFF"/>
+<circle cx="203" cy="108" r="6" fill="#10302F"/>
+<circle cx="247" cy="108" r="6" fill="#10302F"/>
+<ellipse cx="220" cy="126" rx="8" ry="5" fill="#F2A541"/>
+<rect x="214" y="132" width="12" height="10" rx="2" fill="#FFFFFF"/>
+<rect x="177" y="168" width="86" height="13" rx="6.5" fill="#0E7C86"/>
+<rect x="168" y="185" width="104" height="13" rx="6.5" fill="#0E7C86"/>
+<rect x="165" y="202" width="110" height="13" rx="6.5" fill="#F2A541"/>
+<rect x="168" y="219" width="104" height="13" rx="6.5" fill="#0E7C86"/>
+<rect x="177" y="236" width="86" height="13" rx="6.5" fill="#0E7C86"/>
+<ellipse cx="198" cy="258" rx="14" ry="7" fill="#0B6169"/>
+<ellipse cx="242" cy="258" rx="14" ry="7" fill="#0B6169"/></g><g transform="translate(150 66) scale(1.15)"><g fill="none" stroke="#E6F4F4" stroke-width="14" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="30" cy="30" r="23"/>
+<path d="M82 53V7M82 30C82 15 94 7 110 9"/>
+<path d="M134 53V7M134 28C134 14 142 7 152 7C162 7 168 14 168 28V53M168 28C168 14 176 7 186 7C196 7 202 14 202 28V53"/>
+<path d="M224 7L248 50M272 7L238 73"/>
+</g></g>
+</svg>
