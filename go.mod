@@ -1,9 +1,9 @@
 module github.com/ormy-go/ormy
 
-go 1.18
+go 1.26.0
 
 require (
 	github.com/jinzhu/inflection v1.0.0
 	github.com/jinzhu/now v1.1.5
-	golang.org/x/text v0.20.0
+	golang.org/x/text v0.44.0
 )
