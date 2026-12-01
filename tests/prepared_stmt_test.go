@@ -347,3 +347,26 @@ func TestPreparedStmtClosedBetweenLookupAndUse(t *testing.T) {
 		})
 	}
 }
+
+func TestPreparedStmtRowReturnsPrepareError(t *testing.T) {
+	db := DB.Session(&ormy.Session{PrepareStmt: true})
+
+	scan := func(t *testing.T, db *ormy.DB) {
+		defer func() {
+			if r := recover(); r != nil {
+				t.Fatalf("Row().Scan panicked instead of returning the prepare error: %v", r)
+			}
+		}()
+		var n int
+		if err := db.Raw("SELEC 1").Row().Scan(&n); err == nil {
+			t.Errorf("expected an error for invalid SQL")
+		}
+	}
+
+	t.Run("db", func(t *testing.T) { scan(t, db) })
+	t.Run("transaction", func(t *testing.T) {
+		tx := db.Begin()
+		defer tx.Rollback()
+		scan(t, tx)
+	})
+}

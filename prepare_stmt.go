@@ -157,7 +157,10 @@ func (db *PreparedStmtDB) QueryRowContext(ctx context.Context, query string, arg
 		}
 		return row
 	}
-	return &sql.Row{}
+	// sql.Row can't be built with an error, and an empty one panics in Scan. Run the query
+	// unprepared instead: database/sql builds the Row and puts the error, if any, in it. The
+	// failed prepare never ran the query, so it runs once.
+	return db.ConnPool.QueryRowContext(ctx, query, args...)
 }
 
 func (db *PreparedStmtDB) Ping() error {
@@ -218,7 +221,8 @@ func (tx *PreparedStmtTX) QueryRowContext(ctx context.Context, query string, arg
 	if err == nil {
 		return tx.Tx.StmtContext(ctx, stmt.Stmt).QueryRowContext(ctx, args...)
 	}
-	return &sql.Row{}
+	// see PreparedStmtDB.QueryRowContext
+	return tx.Tx.QueryRowContext(ctx, query, args...)
 }
 
 func (tx *PreparedStmtTX) Ping() error {
