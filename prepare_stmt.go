@@ -106,10 +106,23 @@ func (db *PreparedStmtDB) BeginTx(ctx context.Context, opt *sql.TxOptions) (Conn
 	return nil, ErrInvalidTransaction
 }
 
+// isStmtClosed reports the error database/sql returns when a statement is already closed when a
+// call starts. The cache closes the statements it evicts, and an eviction can land between prepare
+// returning a statement and its use. The statement never ran, so preparing it again is safe.
+// database/sql has no exported error for this, so match its text.
+func isStmtClosed(err error) bool {
+	return err != nil && err.Error() == "sql: statement is closed"
+}
+
 func (db *PreparedStmtDB) ExecContext(ctx context.Context, query string, args ...interface{}) (result sql.Result, err error) {
 	stmt, err := db.prepare(ctx, db.ConnPool, false, query)
 	if err == nil {
 		result, err = stmt.ExecContext(ctx, args...)
+		if isStmtClosed(err) {
+			if stmt, err = db.prepare(ctx, db.ConnPool, false, query); err == nil {
+				result, err = stmt.ExecContext(ctx, args...)
+			}
+		}
 		if errors.Is(err, driver.ErrBadConn) {
 			db.Stmts.Delete(query)
 		}
@@ -121,6 +134,11 @@ func (db *PreparedStmtDB) QueryContext(ctx context.Context, query string, args .
 	stmt, err := db.prepare(ctx, db.ConnPool, false, query)
 	if err == nil {
 		rows, err = stmt.QueryContext(ctx, args...)
+		if isStmtClosed(err) {
+			if stmt, err = db.prepare(ctx, db.ConnPool, false, query); err == nil {
+				rows, err = stmt.QueryContext(ctx, args...)
+			}
+		}
 		if errors.Is(err, driver.ErrBadConn) {
 			db.Stmts.Delete(query)
 		}
@@ -131,7 +149,13 @@ func (db *PreparedStmtDB) QueryContext(ctx context.Context, query string, args .
 func (db *PreparedStmtDB) QueryRowContext(ctx context.Context, query string, args ...interface{}) *sql.Row {
 	stmt, err := db.prepare(ctx, db.ConnPool, false, query)
 	if err == nil {
-		return stmt.QueryRowContext(ctx, args...)
+		row := stmt.QueryRowContext(ctx, args...)
+		if isStmtClosed(row.Err()) {
+			if stmt, err = db.prepare(ctx, db.ConnPool, false, query); err == nil {
+				row = stmt.QueryRowContext(ctx, args...)
+			}
+		}
+		return row
 	}
 	return &sql.Row{}
 }

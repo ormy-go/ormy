@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/ormy-go/ormy"
+	"github.com/ormy-go/ormy/internal/stmt_store"
 	. "github.com/ormy-go/ormy/utils/tests"
 )
 
@@ -285,5 +286,64 @@ func TestPreparedStmtConcurrentClose(t *testing.T) {
 
 	if unexpectedError {
 		t.Fatalf("should is a unexpected error")
+	}
+}
+
+// closingStore evicts and closes a cached statement right after handing it out. That is what a
+// TTL or size eviction does when it lands between prepare returning a statement and its use.
+type closingStore struct {
+	stmt_store.Store
+	armed bool
+}
+
+func (s *closingStore) Get(key string) (*stmt_store.Stmt, bool) {
+	stmt, ok := s.Store.Get(key)
+	if ok && s.armed {
+		s.armed = false
+		s.Store.Delete(key)
+		stmt.Stmt.Close()
+	}
+	return stmt, ok
+}
+
+func TestPreparedStmtClosedBetweenLookupAndUse(t *testing.T) {
+	db := DB.Session(&ormy.Session{PrepareStmt: true})
+	pdb, ok := db.ConnPool.(*ormy.PreparedStmtDB)
+	if !ok {
+		t.Fatalf("expected *ormy.PreparedStmtDB, got %T", db.ConnPool)
+	}
+	store := &closingStore{Store: pdb.Stmts}
+	pdb.Stmts = store
+	defer func() { pdb.Stmts = store.Store }()
+
+	user := *GetUser("prepared_stmt_closed", Config{})
+	if err := db.Create(&user).Error; err != nil {
+		t.Fatalf("failed to create user, got error %v", err)
+	}
+
+	calls := []struct {
+		name string
+		run  func() error
+	}{
+		{"exec", func() error { return db.Exec("UPDATE users SET age = ? WHERE id = ?", 30, user.ID).Error }},
+		{"query", func() error {
+			var count int64
+			return db.Raw("SELECT count(*) FROM users WHERE id = ?", user.ID).Scan(&count).Error
+		}},
+		{"query row", func() error {
+			var count int64
+			return db.Raw("SELECT count(*) FROM users WHERE id = ?", user.ID).Row().Scan(&count)
+		}},
+	}
+	for _, call := range calls {
+		t.Run(call.name, func(t *testing.T) {
+			if err := call.run(); err != nil {
+				t.Fatalf("first call failed, got error %v", err)
+			}
+			store.armed = true
+			if err := call.run(); err != nil {
+				t.Fatalf("a statement closed by eviction failed the call, got error %v", err)
+			}
+		})
 	}
 }
