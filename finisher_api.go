@@ -755,7 +755,11 @@ func (db *DB) Commit() *DB {
 func (db *DB) Rollback() *DB {
 	if committer, ok := db.Statement.ConnPool.(TxCommitter); ok && committer != nil {
 		if !reflect.ValueOf(committer).IsNil() {
-			db.AddError(committer.Rollback())
+			// database/sql already rolled back a transaction whose context ended; ErrTxDone then
+			// only hides the error that caused it, such as context.Canceled.
+			if err := committer.Rollback(); db.Error == nil || !errors.Is(err, sql.ErrTxDone) {
+				db.AddError(err)
+			}
 		}
 	} else {
 		db.AddError(ErrInvalidTransaction)
