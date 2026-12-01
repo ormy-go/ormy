@@ -2,6 +2,7 @@ package ormy
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"reflect"
@@ -95,7 +96,20 @@ func (p *processor) Execute(db *DB) *DB {
 
 	if db.DefaultContextTimeout > 0 {
 		if _, ok := stmt.Context.Deadline(); !ok {
-			stmt.Context, _ = context.WithTimeout(stmt.Context, db.DefaultContextTimeout)
+			parent := stmt.Context
+			var cancel context.CancelFunc
+			stmt.Context, cancel = context.WithTimeout(parent, db.DefaultContextTimeout)
+			defer func() {
+				// the timeout is per call: a later call on the same statement gets its own
+				stmt.Context = parent
+				switch stmt.Dest.(type) {
+				case *sql.Rows, *sql.Row:
+					// shortcut: Row and Rows hand back rows the caller reads with this context, so
+					// its timer runs until it fires. Cancel on rows.Close if that ever matters.
+				default:
+					cancel()
+				}
+			}()
 		}
 	}
 

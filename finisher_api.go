@@ -8,6 +8,7 @@ import (
 	"hash/maphash"
 	"reflect"
 	"strings"
+	"sync"
 
 	"github.com/ormy-go/ormy/clause"
 	"github.com/ormy-go/ormy/logger"
@@ -690,9 +691,10 @@ func (db *DB) Begin(opts ...*sql.TxOptions) *DB {
 	}
 
 	ctx := tx.Statement.Context
+	var cancel context.CancelFunc
 	if db.DefaultTransactionTimeout > 0 {
 		if _, ok := ctx.Deadline(); !ok {
-			ctx, _ = context.WithTimeout(ctx, db.DefaultTransactionTimeout)
+			ctx, cancel = context.WithTimeout(ctx, db.DefaultTransactionTimeout)
 		}
 	}
 
@@ -707,9 +709,35 @@ func (db *DB) Begin(opts ...*sql.TxOptions) *DB {
 
 	if err != nil {
 		tx.AddError(err)
+		if cancel != nil {
+			cancel()
+		}
+	} else if cancel != nil {
+		storeTxCancel(tx.Statement.ConnPool, cancel)
 	}
 
 	return tx
+}
+
+// txCancels holds the cancel func of each transaction's DefaultTransactionTimeout context, keyed by
+// the transaction's ConnPool, so Commit and Rollback release it from any *DB that holds that
+// transaction: the one Begin returned, or the statement running a default transaction.
+// shortcut: an entry stays until Commit or Rollback; a transaction that is never ended already
+// leaks its connection, so this adds nothing new. Add context.AfterFunc cleanup if that changes.
+var txCancels sync.Map
+
+func storeTxCancel(pool ConnPool, cancel context.CancelFunc) {
+	if pool != nil && reflect.TypeOf(pool).Comparable() {
+		txCancels.Store(pool, cancel)
+	}
+}
+
+func cancelTxTimeout(pool ConnPool) {
+	if pool != nil && reflect.TypeOf(pool).Comparable() {
+		if cancel, ok := txCancels.LoadAndDelete(pool); ok {
+			cancel.(context.CancelFunc)()
+		}
+	}
 }
 
 // Commit commits the changes in a transaction
@@ -719,6 +747,7 @@ func (db *DB) Commit() *DB {
 	} else {
 		db.AddError(ErrInvalidTransaction)
 	}
+	cancelTxTimeout(db.Statement.ConnPool)
 	return db
 }
 
@@ -731,6 +760,7 @@ func (db *DB) Rollback() *DB {
 	} else {
 		db.AddError(ErrInvalidTransaction)
 	}
+	cancelTxTimeout(db.Statement.ConnPool)
 	return db
 }
 
