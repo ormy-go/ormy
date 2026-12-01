@@ -11,7 +11,7 @@ require (
 	github.com/ormy-go/postgres v0.0.0-00010101000000-000000000000
 	github.com/ormy-go/sqlite v0.0.0-00010101000000-000000000000
 	github.com/ormy-go/sqlserver v0.0.0-00010101000000-000000000000
-	github.com/stretchr/testify v1.11.1
+	github.com/stretchr/testify v1.12.1
 )
 
 require (
