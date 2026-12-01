@@ -140,7 +140,17 @@ func Create(config *Config) func(db *ormy.DB) {
 		}
 
 		insertID, err := result.LastInsertId()
-		insertOk := err == nil && insertID > 0
+		// LastInsertId has no unsigned form: an auto-increment above MaxInt64 in a BIGINT UNSIGNED
+		// column arrives negative with its bits intact. Fields that can hold a uint64 read it back
+		// (the unsigned field setter converts it); maps get it as a uint64.
+		unsignedPK := holdsUint64(pkField)
+		insertOk := err == nil && (insertID > 0 || (insertID < 0 && unsignedPK))
+		idValue := func(id int64) interface{} { // per id: a batch can cross MaxInt64 partway
+			if unsignedPK && id < 0 {
+				return uint64(id) //nolint:gosec // G115: reading the int64 bits as uint64 is the point
+			}
+			return id
+		}
 
 		if !insertOk {
 			if !supportReturning {
@@ -153,9 +163,9 @@ func Create(config *Config) func(db *ormy.DB) {
 		// the @id value is correct, when: 1. without setting auto-increment primary key, 2. database AutoIncrementIncrement = 1
 		switch values := db.Statement.Dest.(type) {
 		case map[string]interface{}:
-			values[pkFieldName] = insertID
+			values[pkFieldName] = idValue(insertID)
 		case *map[string]interface{}:
-			(*values)[pkFieldName] = insertID
+			(*values)[pkFieldName] = idValue(insertID)
 		case []map[string]interface{}, *[]map[string]interface{}:
 			mapValues, ok := values.([]map[string]interface{})
 			if !ok {
@@ -172,7 +182,7 @@ func Create(config *Config) func(db *ormy.DB) {
 
 			for _, mapValue := range mapValues {
 				if mapValue != nil {
-					mapValue[pkFieldName] = insertID
+					mapValue[pkFieldName] = idValue(insertID)
 				}
 				insertID += schema.DefaultAutoIncrementIncrement
 			}
@@ -412,4 +422,21 @@ func ConvertToCreateValues(stmt *ormy.Statement) (values clause.Values) {
 	}
 
 	return values
+}
+
+// holdsUint64 reports whether the field can hold every value of a BIGINT UNSIGNED column.
+func holdsUint64(field *schema.Field) bool {
+	if field == nil {
+		return false
+	}
+	fieldType := field.FieldType
+	for fieldType.Kind() == reflect.Pointer {
+		fieldType = fieldType.Elem()
+	}
+	switch fieldType.Kind() {
+	case reflect.Uint, reflect.Uint64:
+		return fieldType.Bits() >= 64
+	default:
+		return false
+	}
 }
