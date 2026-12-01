@@ -311,13 +311,17 @@ func TestFindOrCreate(t *testing.T) {
 		t.Errorf("user should be created with inline search value")
 	}
 
-	DB.Where(&User{Name: "find or create 3"}).Attrs("age", 44).FirstOrCreate(&user4)
+	// A fixed clock, so the UpdatedAt check below doesn't depend on both writes landing in different milliseconds.
+	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	clockDB := DB.Session(&ormy.Session{NowFunc: func() time.Time { return now }})
+	clockDB.Where(&User{Name: "find or create 3"}).Attrs("age", 44).FirstOrCreate(&user4)
 	if user4.Name != "find or create 3" || user4.ID == 0 || user4.Age != 44 {
 		t.Errorf("user should be created with search value and attrs")
 	}
 
 	updatedAt1 := user4.UpdatedAt
-	DB.Where(&User{Name: "find or create 3"}).Assign("age", 55).FirstOrCreate(&user4)
+	now = now.Add(time.Second)
+	clockDB.Where(&User{Name: "find or create 3"}).Assign("age", 55).FirstOrCreate(&user4)
 
 	if user4.Age != 55 {
 		t.Errorf("Failed to set change to 55, got %v", user4.Age)
