@@ -545,6 +545,7 @@ func (db *DB) Rows() (*sql.Rows, error) {
 func (db *DB) Scan(dest interface{}) (tx *DB) {
 	config := *db.Config
 	currentLogger, newLogger := config.Logger, logger.Recorder.New()
+	newLogger.Interface = currentLogger // so the recorder applies the logger's own ParamsFilter
 	config.Logger = newLogger
 
 	tx = db.getInstance()

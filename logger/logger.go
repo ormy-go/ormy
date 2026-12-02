@@ -219,6 +219,13 @@ func (l *traceRecorder) Trace(ctx context.Context, begin time.Time, fc func() (s
 }
 
 func (l *traceRecorder) ParamsFilter(ctx context.Context, sql string, params ...interface{}) (string, []interface{}) {
+	// Apply the recorded logger's filter first, so ParameterizedQueries also hides values in the
+	// DB.Scan log. RecorderParamsFilter still runs after it.
+	if filter, ok := l.Interface.(interface {
+		ParamsFilter(context.Context, string, ...interface{}) (string, []interface{})
+	}); ok {
+		sql, params = filter.ParamsFilter(ctx, sql, params...)
+	}
 	if RecorderParamsFilter == nil {
 		return sql, params
 	}
