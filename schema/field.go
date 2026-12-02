@@ -532,6 +532,14 @@ func (field *Field) setupValuerAndSetter(modelType reflect.Type) {
 		}
 	}
 
+	// setNull zeroes the field for a NULL column, so a reused struct does not keep the old value.
+	// It reads the field first, so a nil embedded pointer struct is not allocated just to hold a zero.
+	setNull := func(ctx context.Context, value reflect.Value) {
+		if _, zero := field.ValueOf(ctx, value); !zero {
+			field.ReflectValueOf(ctx, value).SetZero()
+		}
+	}
+
 	fallbackSetter := func(ctx context.Context, value reflect.Value, v interface{}, setter func(context.Context, reflect.Value, interface{}) error) (err error) {
 		if v == nil {
 			field.ReflectValueOf(ctx, value).Set(reflect.New(field.FieldType).Elem())
@@ -600,6 +608,8 @@ func (field *Field) setupValuerAndSetter(modelType reflect.Type) {
 			case **bool:
 				if data != nil && *data != nil {
 					field.ReflectValueOf(ctx, value).SetBool(**data)
+				} else {
+					setNull(ctx, value)
 				}
 			case bool:
 				field.ReflectValueOf(ctx, value).SetBool(data)
@@ -619,22 +629,32 @@ func (field *Field) setupValuerAndSetter(modelType reflect.Type) {
 			case **int64:
 				if data != nil && *data != nil {
 					field.ReflectValueOf(ctx, value).SetInt(**data)
+				} else {
+					setNull(ctx, value)
 				}
 			case **int:
 				if data != nil && *data != nil {
 					field.ReflectValueOf(ctx, value).SetInt(int64(**data))
+				} else {
+					setNull(ctx, value)
 				}
 			case **int8:
 				if data != nil && *data != nil {
 					field.ReflectValueOf(ctx, value).SetInt(int64(**data))
+				} else {
+					setNull(ctx, value)
 				}
 			case **int16:
 				if data != nil && *data != nil {
 					field.ReflectValueOf(ctx, value).SetInt(int64(**data))
+				} else {
+					setNull(ctx, value)
 				}
 			case **int32:
 				if data != nil && *data != nil {
 					field.ReflectValueOf(ctx, value).SetInt(int64(**data))
+				} else {
+					setNull(ctx, value)
 				}
 			case int64:
 				field.ReflectValueOf(ctx, value).SetInt(data)
@@ -699,22 +719,32 @@ func (field *Field) setupValuerAndSetter(modelType reflect.Type) {
 			case **uint64:
 				if data != nil && *data != nil {
 					field.ReflectValueOf(ctx, value).SetUint(**data)
+				} else {
+					setNull(ctx, value)
 				}
 			case **uint:
 				if data != nil && *data != nil {
 					field.ReflectValueOf(ctx, value).SetUint(uint64(**data))
+				} else {
+					setNull(ctx, value)
 				}
 			case **uint8:
 				if data != nil && *data != nil {
 					field.ReflectValueOf(ctx, value).SetUint(uint64(**data))
+				} else {
+					setNull(ctx, value)
 				}
 			case **uint16:
 				if data != nil && *data != nil {
 					field.ReflectValueOf(ctx, value).SetUint(uint64(**data))
+				} else {
+					setNull(ctx, value)
 				}
 			case **uint32:
 				if data != nil && *data != nil {
 					field.ReflectValueOf(ctx, value).SetUint(uint64(**data))
+				} else {
+					setNull(ctx, value)
 				}
 			case uint64:
 				field.ReflectValueOf(ctx, value).SetUint(data)
@@ -767,10 +797,14 @@ func (field *Field) setupValuerAndSetter(modelType reflect.Type) {
 			case **float64:
 				if data != nil && *data != nil {
 					field.ReflectValueOf(ctx, value).SetFloat(**data)
+				} else {
+					setNull(ctx, value)
 				}
 			case **float32:
 				if data != nil && *data != nil {
 					field.ReflectValueOf(ctx, value).SetFloat(float64(**data))
+				} else {
+					setNull(ctx, value)
 				}
 			case float64:
 				field.ReflectValueOf(ctx, value).SetFloat(data)
@@ -815,6 +849,8 @@ func (field *Field) setupValuerAndSetter(modelType reflect.Type) {
 			case **string:
 				if data != nil && *data != nil {
 					field.ReflectValueOf(ctx, value).SetString(**data)
+				} else {
+					setNull(ctx, value)
 				}
 			case string:
 				field.ReflectValueOf(ctx, value).SetString(data)
@@ -838,6 +874,8 @@ func (field *Field) setupValuerAndSetter(modelType reflect.Type) {
 				case **time.Time:
 					if data != nil && *data != nil {
 						field.Set(ctx, value, *data)
+					} else {
+						setNull(ctx, value)
 					}
 				case time.Time:
 					field.ReflectValueOf(ctx, value).Set(reflect.ValueOf(v))
@@ -864,6 +902,8 @@ func (field *Field) setupValuerAndSetter(modelType reflect.Type) {
 				case **time.Time:
 					if data != nil && *data != nil {
 						field.ReflectValueOf(ctx, value).Set(reflect.ValueOf(*data))
+					} else {
+						setNull(ctx, value)
 					}
 				case time.Time:
 					fieldValue := field.ReflectValueOf(ctx, value)
@@ -899,7 +939,7 @@ func (field *Field) setupValuerAndSetter(modelType reflect.Type) {
 					if !reflectV.IsValid() {
 						field.ReflectValueOf(ctx, value).Set(reflect.New(field.FieldType).Elem())
 					} else if reflectV.Kind() == reflect.Ptr && reflectV.IsNil() {
-						return
+						setNull(ctx, value)
 					} else if reflectV.Type().AssignableTo(field.FieldType) {
 						field.ReflectValueOf(ctx, value).Set(reflectV)
 					} else if reflectV.Kind() == reflect.Ptr {
@@ -925,7 +965,7 @@ func (field *Field) setupValuerAndSetter(modelType reflect.Type) {
 					if !reflectV.IsValid() {
 						field.ReflectValueOf(ctx, value).Set(reflect.New(field.FieldType).Elem())
 					} else if reflectV.Kind() == reflect.Ptr && reflectV.IsNil() {
-						return
+						setNull(ctx, value)
 					} else if reflectV.Type().AssignableTo(field.FieldType) {
 						field.ReflectValueOf(ctx, value).Set(reflectV)
 					} else if reflectV.Kind() == reflect.Ptr {

@@ -168,7 +168,8 @@ func scanIntoMap(mapValue map[string]interface{}, values []interface{}, columns 
 	}
 }
 
-func (db *DB) scanIntoStruct(rows Rows, reflectValue reflect.Value, values []interface{}, fields []*schema.Field, joinFields [][]*schema.Field) {
+//nolint:cyclop // inherited from gorm, splitting it is tracked in #17
+func (db *DB) scanIntoStruct(rows Rows, reflectValue reflect.Value, values []interface{}, fields []*schema.Field, joinFields [][]*schema.Field, repeated []bool) {
 	for idx, field := range fields {
 		if field != nil {
 			values[idx] = field.NewValuePool.Get()
@@ -187,6 +188,15 @@ func (db *DB) scanIntoStruct(rows Rows, reflectValue reflect.Value, values []int
 	for idx, field := range fields {
 		if field == nil {
 			continue
+		}
+
+		// A NULL in a column that repeats an earlier one, such as the right side of a LEFT JOIN with
+		// SELECT *, must not wipe the value the earlier column set.
+		if len(repeated) > 0 && repeated[idx] {
+			if value := reflect.ValueOf(values[idx]).Elem(); value.Kind() == reflect.Pointer && value.IsNil() {
+				field.NewValuePool.Put(values[idx])
+				continue
+			}
 		}
 
 		if len(joinFields) == 0 || len(joinFields[idx]) == 0 {
@@ -331,6 +341,7 @@ func Scan(rows Rows, db *DB, mode ScanMode) {
 		var (
 			fields       = make([]*schema.Field, len(columns))
 			joinFields   [][]*schema.Field
+			repeated     []bool // columns that share a field with an earlier column
 			sch          = db.Statement.Schema
 			reflectValue = db.Statement.ReflectValue
 		)
@@ -371,15 +382,23 @@ func Scan(rows Rows, db *DB, mode ScanMode) {
 						fields[idx] = field
 						if count, ok := matchedFieldCount[column]; ok {
 							// handle duplicate fields
+							shared := true
 							for _, selectField := range sch.Fields {
 								if selectField.DBName == column && selectField.Readable {
 									if count == 0 {
 										matchedFieldCount[column]++
 										fields[idx] = selectField
+										shared = false
 										break
 									}
 									count--
 								}
+							}
+							if shared {
+								if repeated == nil {
+									repeated = make([]bool, len(columns))
+								}
+								repeated[idx] = true
 							}
 						} else {
 							matchedFieldCount[column] = 1
@@ -468,7 +487,7 @@ func Scan(rows Rows, db *DB, mode ScanMode) {
 					elem = reflect.New(reflectValueType)
 				}
 
-				db.scanIntoStruct(rows, elem, values, fields, joinFields)
+				db.scanIntoStruct(rows, elem, values, fields, joinFields, repeated)
 
 				if !update {
 					if !isPtr {
@@ -492,7 +511,7 @@ func Scan(rows Rows, db *DB, mode ScanMode) {
 				if mode == ScanInitialized && reflectValue.Kind() == reflect.Struct {
 					db.Statement.ReflectValue.Set(reflect.Zero(reflectValue.Type()))
 				}
-				db.scanIntoStruct(rows, reflectValue, values, fields, joinFields)
+				db.scanIntoStruct(rows, reflectValue, values, fields, joinFields, repeated)
 			}
 		default:
 			db.AddError(scanRow(rows, dest))
