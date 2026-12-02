@@ -411,7 +411,37 @@ func (db *DB) FirstOrCreate(dest interface{}, conds ...interface{}) (tx *DB) {
 			}
 		}
 
-		return tx.Model(dest).Updates(assigns)
+		// The database computes an expression's value, so read it back into dest: with RETURNING
+		// where the dialect has it, otherwise with a second query by primary key.
+		var computed []string
+		for column, value := range assigns {
+			if _, ok := value.(clause.Expression); ok {
+				if sch := result.Statement.Schema; sch != nil {
+					if field := sch.LookUpField(column); field != nil {
+						column = field.DBName // RETURNING needs the column name, Assign also takes field names
+					}
+				}
+				computed = append(computed, column)
+			}
+		}
+		if len(computed) == 0 {
+			return tx.Model(dest).Updates(assigns)
+		}
+		if utils.Contains(tx.callbacks.Update().Clauses, "RETURNING") {
+			returning := clause.Returning{}
+			for _, column := range computed {
+				returning.Columns = append(returning.Columns, clause.Column{Name: column})
+			}
+			return tx.Model(dest).Clauses(returning).Updates(assigns)
+		}
+		if tx = tx.Model(dest).Updates(assigns); tx.Error == nil && tx.Statement.Schema != nil && tx.Statement.Schema.PrioritizedPrimaryField != nil {
+			// Read the row the update hit by primary key: same table, and soft-deleted rows included.
+			// shortcut: this is a second query, so a concurrent write can show up; wrap the call in a transaction for the exact value.
+			reread := db.Session(&Session{NewDB: true}).Unscoped()
+			reread.Statement.Table, reread.Statement.TableExpr = tx.Statement.Table, tx.Statement.TableExpr
+			tx.AddError(reread.Select(computed).Take(dest).Error)
+		}
+		return tx
 	}
 
 	return tx

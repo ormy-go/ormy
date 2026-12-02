@@ -520,6 +520,66 @@ func TestFirstOrCreateWithPrimaryKey(t *testing.T) {
 	}
 }
 
+// Assign with an expression is computed by the database, so FirstOrCreate must read the result back.
+func TestFirstOrCreateAssignExpr(t *testing.T) {
+	user := *GetUser("first_or_create_assign_expr", Config{})
+	user.Age = 18
+	if err := DB.Create(&user).Error; err != nil {
+		t.Fatalf("create failed, got error %v", err)
+	}
+
+	var got User
+	if err := DB.Where("name = ?", user.Name).Assign(map[string]interface{}{"Age": ormy.Expr("age + ?", 1)}).FirstOrCreate(&got).Error; err != nil {
+		t.Fatalf("first or create failed, got error %v", err)
+	}
+	var stored User
+	if err := DB.First(&stored, user.ID).Error; err != nil {
+		t.Fatalf("failed to load the user, got error %v", err)
+	}
+	if got.Age != 19 || stored.Age != 19 {
+		t.Errorf("got age %d, stored age %d, want 19", got.Age, stored.Age)
+	}
+}
+
+// The value is read back from the table and rows the update used, here a soft-deleted row in a
+// table set with Table. The default table holds a row with the same ID to catch a read from there.
+func TestFirstOrCreateAssignExprTableUnscoped(t *testing.T) {
+	type ExprCounter struct {
+		ID        uint
+		Name      string
+		Hits      int
+		DeletedAt ormy.DeletedAt
+	}
+	const table = "expr_counters_other"
+	if err := DB.Migrator().DropTable(&ExprCounter{}, table); err != nil {
+		t.Fatalf("failed to drop tables, got error %v", err)
+	}
+	if err := DB.AutoMigrate(&ExprCounter{}); err != nil {
+		t.Fatalf("failed to migrate, got error %v", err)
+	}
+	if err := DB.Table(table).AutoMigrate(&ExprCounter{}); err != nil {
+		t.Fatalf("failed to migrate %s, got error %v", table, err)
+	}
+	if err := DB.Create(&ExprCounter{Name: "decoy", Hits: 100}).Error; err != nil {
+		t.Fatalf("create failed, got error %v", err)
+	}
+	counter := ExprCounter{Name: "counter", Hits: 1}
+	if err := DB.Table(table).Create(&counter).Error; err != nil {
+		t.Fatalf("create failed, got error %v", err)
+	}
+	if err := DB.Table(table).Delete(&counter).Error; err != nil {
+		t.Fatalf("delete failed, got error %v", err)
+	}
+
+	var got ExprCounter
+	if err := DB.Unscoped().Table(table).Where("name = ?", "counter").Assign(map[string]interface{}{"hits": ormy.Expr("hits + ?", 1)}).FirstOrCreate(&got).Error; err != nil {
+		t.Fatalf("first or create failed, got error %v", err)
+	}
+	if got.ID != counter.ID || got.Hits != 2 {
+		t.Errorf("got id %d with %d hits, want id %d with 2 hits", got.ID, got.Hits, counter.ID)
+	}
+}
+
 func TestCreateFromSubQuery(t *testing.T) {
 	user := User{Name: "jinzhu"}
 
