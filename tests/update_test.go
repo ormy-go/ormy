@@ -1,6 +1,7 @@
 package tests_test
 
 import (
+	"context"
 	"errors"
 	"regexp"
 	"sort"
@@ -938,4 +939,86 @@ func TestUpdateFrom(t *testing.T) {
 			t.Errorf("user's name should be equal to the account's number %v, but got %v", user.Account.Number, user.Name)
 		}
 	}
+}
+
+// A base query reused through Session must not carry one Updates call's primary key into the next,
+// whether the values come as a struct or a map.
+func TestUpdatesReusedModelSession(t *testing.T) {
+	values := map[string]func(id, age uint) interface{}{
+		"struct": func(id, age uint) interface{} { return &User{Model: ormy.Model{ID: id}, Age: age} },
+		"map":    func(id, age uint) interface{} { return map[string]interface{}{"id": id, "age": age} },
+	}
+	for name, value := range values {
+		t.Run(name, func(t *testing.T) {
+			users := []User{*GetUser("reused_session_1", Config{}), *GetUser("reused_session_2", Config{})}
+			if err := DB.Create(&users).Error; err != nil {
+				t.Fatalf("create failed, got error %v", err)
+			}
+
+			base := DB.Model(&User{}).Session(&ormy.Session{})
+			for i, user := range users {
+				age := uint(60 + i)
+				result := base.Where("id = ?", user.ID).Updates(value(user.ID, age))
+				var stored User
+				DB.First(&stored, user.ID)
+				if result.Error != nil || result.RowsAffected != 1 || stored.Age != age {
+					t.Errorf("update %d: rows %d, stored age %d, want %d, error %v", i, result.RowsAffected, stored.Age, age, result.Error)
+				}
+			}
+		})
+	}
+}
+
+type reusedSessionHookUser struct {
+	ID   uint
+	Name string
+}
+
+func (u *reusedSessionHookUser) AfterUpdate(tx *ormy.DB) error {
+	if seen, ok := tx.Statement.Context.Value(reusedSessionHookUser{}).(*[]uint); ok {
+		*seen = append(*seen, u.ID)
+	}
+	return nil
+}
+
+// Hooks on a zero-value model still see the values of the update, primary key included.
+func TestUpdatesZeroModelHooks(t *testing.T) {
+	if DB.Name() == "sqlserver" {
+		t.Skip("sqlserver omits an IDENTITY primary key from updates, so it never reaches the model")
+	}
+	if err := DB.Migrator().DropTable(&reusedSessionHookUser{}); err != nil {
+		t.Fatalf("failed to drop table, got error %v", err)
+	}
+	if err := DB.AutoMigrate(&reusedSessionHookUser{}); err != nil {
+		t.Fatalf("failed to migrate, got error %v", err)
+	}
+	user := reusedSessionHookUser{Name: "before"}
+	if err := DB.Create(&user).Error; err != nil {
+		t.Fatalf("create failed, got error %v", err)
+	}
+
+	var seen []uint
+	ctx := context.WithValue(context.Background(), reusedSessionHookUser{}, &seen)
+	if err := DB.WithContext(ctx).Model(&reusedSessionHookUser{}).Where("id = ?", user.ID).Updates(&reusedSessionHookUser{ID: user.ID, Name: "after"}).Error; err != nil {
+		t.Fatalf("update failed, got error %v", err)
+	}
+	AssertEqual(t, seen, []uint{user.ID})
+}
+
+// RETURNING still fills a zero-value model the caller passed.
+func TestUpdatesZeroModelReturning(t *testing.T) {
+	if name := DB.Name(); name != "sqlite" && name != "postgres" && name != "sqlserver" {
+		t.Skip("needs RETURNING on updates")
+	}
+	user := *GetUser("zero_model_returning", Config{})
+	if err := DB.Create(&user).Error; err != nil {
+		t.Fatalf("create failed, got error %v", err)
+	}
+
+	var returned User
+	if err := DB.Model(&returned).Clauses(clause.Returning{}).Where("id = ?", user.ID).Updates(map[string]interface{}{"age": 77}).Error; err != nil {
+		t.Fatalf("update with returning failed, got error %v", err)
+	}
+	AssertEqual(t, returned.ID, user.ID)
+	AssertEqual(t, returned.Age, 77)
 }

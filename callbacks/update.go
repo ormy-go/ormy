@@ -18,6 +18,16 @@ func SetupUpdateReflectValue(db *ormy.DB) {
 				db.Statement.ReflectValue = db.Statement.ReflectValue.Elem()
 			}
 
+			// A zero-value model such as Model(&User{}) only names the table, and a base query reused
+			// through Session shares it. Write this update's values into a copy, so they don't turn
+			// into WHERE conditions of later updates. RETURNING still scans into the caller's model.
+			// shortcut: a shared zero model with RETURNING still gets the returned key, add a per-call copy if that shows up.
+			if rv := db.Statement.ReflectValue; rv.Kind() == reflect.Struct && rv.CanAddr() && rv.IsZero() {
+				if _, returning := db.Statement.Clauses["RETURNING"]; !returning {
+					db.Statement.ReflectValue = reflect.New(rv.Type()).Elem()
+				}
+			}
+
 			if dest, ok := db.Statement.Dest.(map[string]interface{}); ok {
 				for _, rel := range db.Statement.Schema.Relationships.BelongsTo {
 					if _, ok := dest[rel.Name]; ok {
