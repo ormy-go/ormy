@@ -1,6 +1,7 @@
 package tests_test
 
 import (
+	"errors"
 	"fmt"
 	"testing"
 
@@ -180,8 +181,8 @@ func TestScanMapSliceReplacesPreviousResults(t *testing.T) {
 }
 
 func TestCreateInBatchesFromMapOnConflictDoNothing(t *testing.T) {
-	if name := DB.Dialector.Name(); name != "postgres" && name != "sqlite" {
-		t.Skip("needs RETURNING; other dialects fill IDs from LastInsertId")
+	if DB.Name() == "sqlserver" {
+		t.Skip("sqlserver inserts explicit IDs into an IDENTITY column through its own path")
 	}
 	type ConflictMapUser struct {
 		ID   uint
@@ -210,5 +211,45 @@ func TestCreateInBatchesFromMapOnConflictDoNothing(t *testing.T) {
 	DB.Order("id").Find(&users)
 	if len(users) != 2 || users[0].Name != "existing" || users[1].ID != 5 {
 		t.Errorf("unexpected rows in the table: %v", users)
+	}
+}
+
+// Without RETURNING the IDs come from LastInsertId plus an offset per row, which a skipped row
+// breaks. A struct may stay without its ID, but must never get the ID of another row.
+func TestCreateInBatchesSkippedRowStructIDs(t *testing.T) {
+	if DB.Name() != "mysql" {
+		t.Skip("RETURNING dialects have the same problem through Scan, see #67")
+	}
+	type ConflictStructUser struct {
+		ID   uint
+		Name string `gorm:"size:64;uniqueIndex"`
+	}
+
+	for name, skip := range map[string]clause.Expression{
+		"on conflict do nothing": clause.OnConflict{DoNothing: true},
+		"insert ignore":          clause.Insert{Modifier: "IGNORE"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if err := errors.Join(DB.Migrator().DropTable(&ConflictStructUser{}), DB.AutoMigrate(&ConflictStructUser{})); err != nil {
+				t.Fatalf("failed to recreate the table, got error %v", err)
+			}
+			if err := DB.Create(&ConflictStructUser{Name: "existing"}).Error; err != nil {
+				t.Fatalf("failed to create the existing row, got error %v", err)
+			}
+
+			users := []ConflictStructUser{{Name: "existing"}, {Name: "new"}}
+			if err := DB.Clauses(skip).Create(&users).Error; err != nil {
+				t.Fatalf("create failed, got error %v", err)
+			}
+			for _, user := range users {
+				if user.ID == 0 {
+					continue
+				}
+				var stored ConflictStructUser
+				if err := DB.First(&stored, user.ID).Error; err != nil || stored.Name != user.Name {
+					t.Errorf("%q got ID %d, which belongs to %q (error %v)", user.Name, user.ID, stored.Name, err)
+				}
+			}
+		})
 	}
 }
