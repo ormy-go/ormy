@@ -806,6 +806,31 @@ func TestUpdateReturning(t *testing.T) {
 	}
 }
 
+// Sessions built from one base query must not see each other's RETURNING columns.
+// From go-gorm/gorm#7917 by Twiink.
+func TestUpdateReturningSessionIsolation(t *testing.T) {
+	if name := DB.Name(); name != "sqlite" && name != "postgres" && name != "sqlserver" {
+		t.Skip("needs RETURNING on updates")
+	}
+
+	// Three merges leave the base slice with spare capacity, which is what two sessions shared.
+	base := DB.Model(&User{}).
+		Clauses(clause.Returning{Columns: []clause.Column{{Name: "id"}}}).
+		Clauses(clause.Returning{Columns: []clause.Column{{Name: "created_at"}}}).
+		Clauses(clause.Returning{Columns: []clause.Column{{Name: "updated_at"}}})
+	left := base.Session(&ormy.Session{}).Clauses(clause.Returning{Columns: []clause.Column{{Name: "name"}}})
+	right := base.Session(&ormy.Session{}).Clauses(clause.Returning{Columns: []clause.Column{{Name: "age"}}})
+
+	for column, session := range map[string]*ormy.DB{"name": left, "age": right} {
+		sql := session.ToSQL(func(tx *ormy.DB) *ormy.DB {
+			return tx.Where("id = ?", 1).Update("active", true)
+		})
+		if !strings.Contains(sql, session.Statement.Quote(column)) {
+			t.Errorf("expected returned column %s in SQL: %s", column, sql)
+		}
+	}
+}
+
 func TestUpdateWithDiffSchema(t *testing.T) {
 	user := GetUser("update-diff-schema-1", Config{})
 	DB.Create(&user)
