@@ -1,6 +1,7 @@
 package tests_test
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -253,4 +254,30 @@ func TestAlterColumnDataType(t *testing.T) {
 	}
 
 	DB.AutoMigrate(Company{})
+}
+
+// postgres index names are unique per schema, so a second table can't reuse one, and
+// AutoMigrate must say so instead of leaving the table without its index.
+// From go-gorm/gorm#7894 by gomaja.
+func TestPostgresSharedIndexName(t *testing.T) {
+	if DB.Name() != "postgres" {
+		t.Skip()
+	}
+	type SharedIndexLeft struct {
+		ID   uint
+		Host string `gorm:"size:64;uniqueIndex:idx_shared_host"`
+	}
+	type SharedIndexRight struct {
+		ID   uint
+		Host string `gorm:"size:64;uniqueIndex:idx_shared_host"`
+	}
+	if err := DB.Migrator().DropTable(&SharedIndexLeft{}, &SharedIndexRight{}); err != nil {
+		t.Fatalf("failed to drop tables, got error %v", err)
+	}
+	if err := DB.AutoMigrate(&SharedIndexLeft{}); err != nil {
+		t.Fatalf("failed to migrate the first table, got error %v", err)
+	}
+	if err := DB.AutoMigrate(&SharedIndexRight{}); err == nil || !strings.Contains(err.Error(), "idx_shared_host") {
+		t.Fatalf("expected an error naming the shared index, got %v", err)
+	}
 }
