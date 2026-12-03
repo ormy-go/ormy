@@ -214,42 +214,56 @@ func TestCreateInBatchesFromMapOnConflictDoNothing(t *testing.T) {
 	}
 }
 
-// Without RETURNING the IDs come from LastInsertId plus an offset per row, which a skipped row
-// breaks. A struct may stay without its ID, but must never get the ID of another row.
-func TestCreateInBatchesSkippedRowStructIDs(t *testing.T) {
-	if DB.Name() != "mysql" {
-		t.Skip("RETURNING dialects have the same problem through Scan, see #67")
+// Without RETURNING the IDs come from LastInsertId plus an offset per row, and with RETURNING the
+// database leaves the skipped row out. Either way nothing says which row was skipped, so a row may
+// stay without its ID, but must never get the ID of another row.
+func TestCreateInBatchesSkippedRowIDs(t *testing.T) {
+	if DB.Name() == "sqlserver" {
+		t.Skip("sqlserver can't skip a conflict on a non-primary unique key and returns an error")
 	}
-	type ConflictStructUser struct {
-		ID   uint
-		Name string `gorm:"size:64;uniqueIndex"`
+	skips := map[string]clause.Expression{"on conflict do nothing": clause.OnConflict{DoNothing: true}}
+	if DB.Name() == "mysql" {
+		skips["insert ignore"] = clause.Insert{Modifier: "IGNORE"}
 	}
 
-	for name, skip := range map[string]clause.Expression{
-		"on conflict do nothing": clause.OnConflict{DoNothing: true},
-		"insert ignore":          clause.Insert{Modifier: "IGNORE"},
-	} {
+	for name, skip := range skips {
 		t.Run(name, func(t *testing.T) {
-			if err := errors.Join(DB.Migrator().DropTable(&ConflictStructUser{}), DB.AutoMigrate(&ConflictStructUser{})); err != nil {
+			if err := errors.Join(DB.Migrator().DropTable(&SkippedRowUser{}), DB.AutoMigrate(&SkippedRowUser{})); err != nil {
 				t.Fatalf("failed to recreate the table, got error %v", err)
 			}
-			if err := DB.Create(&ConflictStructUser{Name: "existing"}).Error; err != nil {
+			if err := DB.Create(&SkippedRowUser{Name: "existing"}).Error; err != nil {
 				t.Fatalf("failed to create the existing row, got error %v", err)
 			}
 
-			users := []ConflictStructUser{{Name: "existing"}, {Name: "new"}}
-			if err := DB.Clauses(skip).Create(&users).Error; err != nil {
+			users := []SkippedRowUser{{Name: "existing"}, {Name: "new"}}
+			rows := []map[string]interface{}{{"name": "existing"}, {"name": "newer"}}
+			err := errors.Join(
+				DB.Clauses(skip).Create(&users).Error,
+				DB.Model(&SkippedRowUser{}).Clauses(skip).Create(&rows).Error,
+			)
+			if err != nil {
 				t.Fatalf("create failed, got error %v", err)
 			}
 			for _, user := range users {
-				if user.ID == 0 {
-					continue
-				}
-				var stored ConflictStructUser
-				if err := DB.First(&stored, user.ID).Error; err != nil || stored.Name != user.Name {
-					t.Errorf("%q got ID %d, which belongs to %q (error %v)", user.Name, user.ID, stored.Name, err)
-				}
+				checkOwnID(t, user.Name, user.ID)
+			}
+			for _, row := range rows {
+				checkOwnID(t, fmt.Sprint(row["name"]), row["id"])
 			}
 		})
+	}
+}
+
+type SkippedRowUser struct {
+	ID   uint
+	Name string `gorm:"size:64;uniqueIndex"`
+}
+
+// checkOwnID fails when a row got an ID that belongs to another row. A missing ID is fine.
+func checkOwnID(t *testing.T, name string, id interface{}) {
+	t.Helper()
+	var stored SkippedRowUser
+	if id != nil && fmt.Sprint(id) != "0" && (DB.First(&stored, id).Error != nil || stored.Name != name) {
+		t.Errorf("%q got ID %v, which belongs to %q", name, id, stored.Name)
 	}
 }
