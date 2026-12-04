@@ -40,6 +40,7 @@ func ConvertMapToValuesForCreate(stmt *ormy.Statement, mapValue map[string]inter
 }
 
 // ConvertSliceOfMapToValuesForCreate convert slice of map to values
+//nolint:cyclop // inherited from gorm, to be split in #74
 func ConvertSliceOfMapToValuesForCreate(stmt *ormy.Statement, mapValues []map[string]interface{}) (values clause.Values) {
 	columns := make([]string, 0, len(mapValues))
 

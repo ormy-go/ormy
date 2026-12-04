@@ -119,6 +119,7 @@ func (m Migrator) GetQueryAndExecTx() (queryTx, execTx *ormy.DB) {
 }
 
 // AutoMigrate auto migrate values
+//nolint:cyclop // inherited from gorm, to be split in #74
 func (m Migrator) AutoMigrate(values ...interface{}) error {
 	for _, value := range m.ReorderModels(values, true) {
 		queryTx, execTx := m.GetQueryAndExecTx()
@@ -128,7 +129,6 @@ func (m Migrator) AutoMigrate(values ...interface{}) error {
 			}
 		} else {
 			if err := m.RunWithValue(value, func(stmt *ormy.Statement) error {
-
 				if stmt.Schema == nil {
 					return errors.New("failed to get schema")
 				}
@@ -213,11 +213,11 @@ func (m Migrator) GetTables() (tableList []string, err error) {
 }
 
 // CreateTable create table in database for values
+//nolint:cyclop // inherited from gorm, to be split in #74
 func (m Migrator) CreateTable(values ...interface{}) error {
 	for _, value := range m.ReorderModels(values, false) {
 		tx := m.DB.Session(&ormy.Session{})
 		if err := m.RunWithValue(value, func(stmt *ormy.Statement) (err error) {
-
 			if stmt.Schema == nil {
 				return errors.New("failed to get schema")
 			}
@@ -334,7 +334,8 @@ func (m Migrator) DropTable(values ...interface{}) error {
 func (m Migrator) HasTable(value interface{}) bool {
 	var count int64
 
-	m.RunWithValue(value, func(stmt *ormy.Statement) error {
+	// A failed lookup counts as not found.
+	_ = m.RunWithValue(value, func(stmt *ormy.Statement) error {
 		currentDatabase := m.DB.Migrator().CurrentDatabase()
 		return m.DB.Raw("SELECT count(*) FROM information_schema.tables WHERE table_schema = ? AND table_name = ? AND table_type = ?", currentDatabase, stmt.Table, "BASE TABLE").Row().Scan(&count)
 	})
@@ -418,7 +419,6 @@ func (m Migrator) AlterColumn(value interface{}, field string) error {
 					"ALTER TABLE ? ALTER COLUMN ? TYPE ?",
 					m.CurrentTable(stmt), clause.Column{Name: field.DBName}, fieldType,
 				).Error
-
 			}
 		}
 		return fmt.Errorf("failed to look up field with name: %s", field)
@@ -428,7 +428,8 @@ func (m Migrator) AlterColumn(value interface{}, field string) error {
 // HasColumn check has column `field` for value or not
 func (m Migrator) HasColumn(value interface{}, field string) bool {
 	var count int64
-	m.RunWithValue(value, func(stmt *ormy.Statement) error {
+	// A failed lookup counts as not found.
+	_ = m.RunWithValue(value, func(stmt *ormy.Statement) error {
 		currentDatabase := m.DB.Migrator().CurrentDatabase()
 		name := field
 		if stmt.Schema != nil {
@@ -467,6 +468,7 @@ func (m Migrator) RenameColumn(value interface{}, oldName, newName string) error
 }
 
 // MigrateColumn migrate column
+//nolint:cyclop // inherited from gorm, to be split in #74
 func (m Migrator) MigrateColumn(value interface{}, field *schema.Field, columnType ormy.ColumnType) error {
 	if field.IgnoreMigration {
 		return nil
@@ -793,7 +795,8 @@ func (m Migrator) DropConstraint(value interface{}, name string) error {
 // HasConstraint check has constraint or not
 func (m Migrator) HasConstraint(value interface{}, name string) bool {
 	var count int64
-	m.RunWithValue(value, func(stmt *ormy.Statement) error {
+	// A failed lookup counts as not found.
+	_ = m.RunWithValue(value, func(stmt *ormy.Statement) error {
 		currentDatabase := m.DB.Migrator().CurrentDatabase()
 		constraint, table := m.GuessConstraintInterfaceAndTable(stmt, name)
 		if constraint != nil {
@@ -887,7 +890,8 @@ func (m Migrator) DropIndex(value interface{}, name string) error {
 // HasIndex check has index `name` or not
 func (m Migrator) HasIndex(value interface{}, name string) bool {
 	var count int64
-	m.RunWithValue(value, func(stmt *ormy.Statement) error {
+	// A failed lookup counts as not found.
+	_ = m.RunWithValue(value, func(stmt *ormy.Statement) error {
 		currentDatabase := m.DB.Migrator().CurrentDatabase()
 		if stmt.Schema != nil {
 			if idx := stmt.Schema.LookIndex(name); idx != nil {
@@ -921,6 +925,7 @@ func (m Migrator) CurrentDatabase() (name string) {
 }
 
 // ReorderModels reorder models according to constraint dependencies
+//nolint:cyclop // inherited from gorm, to be split in #74
 func (m Migrator) ReorderModels(values []interface{}, autoAdd bool) (results []interface{}) {
 	type Dependency struct {
 		*ormy.Statement

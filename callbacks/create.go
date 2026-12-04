@@ -34,6 +34,7 @@ func BeforeCreate(db *ormy.DB) {
 }
 
 // Create create hook
+//nolint:cyclop // inherited from gorm, to be split in #74
 func Create(config *Config) func(db *ormy.DB) {
 	supportReturning := utils.Contains(config.CreateClauses, "RETURNING")
 
@@ -289,6 +290,7 @@ func AfterCreate(db *ormy.DB) {
 }
 
 // ConvertToCreateValues convert to create values
+//nolint:cyclop // inherited from gorm, to be split in #74
 func ConvertToCreateValues(stmt *ormy.Statement) (values clause.Values) {
 	curTime := stmt.DB.NowFunc()
 

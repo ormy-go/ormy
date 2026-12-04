@@ -10,6 +10,7 @@ import (
 	"github.com/ormy-go/ormy/utils"
 )
 
+//nolint:cyclop // inherited from gorm, to be split in #74
 func SaveBeforeAssociations(create bool) func(db *ormy.DB) {
 	return func(db *ormy.DB) {
 		if db.Error == nil && db.Statement.Schema != nil {
@@ -107,6 +108,7 @@ func SaveBeforeAssociations(create bool) func(db *ormy.DB) {
 	}
 }
 
+//nolint:cyclop // inherited from gorm, to be split in #74
 func SaveAfterAssociations(create bool) func(db *ormy.DB) {
 	return func(db *ormy.DB) {
 		if db.Error == nil && db.Statement.Schema != nil {
@@ -318,7 +320,6 @@ func SaveAfterAssociations(create bool) func(db *ormy.DB) {
 
 								distinctElems = reflect.Append(distinctElems, elem)
 							}
-
 						}
 					}
 				}
@@ -375,6 +376,7 @@ func onConflictOption(stmt *ormy.Statement, s *schema.Schema, defaultUpdatingCol
 	return
 }
 
+//nolint:cyclop // inherited from gorm, to be split in #74
 func saveAssociations(db *ormy.DB, rel *schema.Relationship, rValues reflect.Value, selectColumns map[string]bool, restricted bool, defaultUpdatingColumns []string) error {
 	// stop save association loop
 	if checkAssociationsSaved(db, rValues) {

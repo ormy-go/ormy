@@ -33,6 +33,7 @@ func Query(db *ormy.DB) {
 	}
 }
 
+//nolint:cyclop // inherited from gorm, to be split in #74
 func BuildQuerySQL(db *ormy.DB) {
 	if db.Statement.Schema != nil {
 		for _, c := range db.Statement.Schema.QueryClauses {

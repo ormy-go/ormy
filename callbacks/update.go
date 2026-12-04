@@ -10,6 +10,7 @@ import (
 	"github.com/ormy-go/ormy/utils"
 )
 
+//nolint:cyclop // inherited from gorm, to be split in #74
 func SetupUpdateReflectValue(db *ormy.DB) {
 	if db.Error == nil && db.Statement.Schema != nil {
 		if !db.Statement.ReflectValue.CanAddr() || db.Statement.Model != db.Statement.Dest {
@@ -63,6 +64,7 @@ func BeforeUpdate(db *ormy.DB) {
 }
 
 // Update update hook
+//nolint:cyclop // inherited from gorm, to be split in #74
 func Update(config *Config) func(db *ormy.DB) {
 	supportReturning := utils.Contains(config.UpdateClauses, "RETURNING")
 
@@ -152,6 +154,7 @@ func AfterUpdate(db *ormy.DB) {
 }
 
 // ConvertToAssignments convert to update assignments
+//nolint:cyclop // inherited from gorm, to be split in #74
 func ConvertToAssignments(stmt *ormy.Statement) (set clause.Set) {
 	var (
 		selectColumns, restricted = stmt.SelectAndOmitColumns(false, true)

@@ -23,6 +23,7 @@ func BeforeDelete(db *ormy.DB) {
 	}
 }
 
+//nolint:cyclop // inherited from gorm, to be split in #74
 func DeleteBeforeAssociations(db *ormy.DB) {
 	if db.Error == nil && db.Statement.Schema != nil {
 		selectColumns, restricted := db.Statement.SelectAndOmitColumns(true, false)
@@ -106,10 +107,10 @@ func DeleteBeforeAssociations(db *ormy.DB) {
 				}
 			}
 		}
-
 	}
 }
 
+//nolint:cyclop // inherited from gorm, to be split in #74
 func Delete(config *Config) func(db *ormy.DB) {
 	supportReturning := utils.Contains(config.DeleteClauses, "RETURNING")
 

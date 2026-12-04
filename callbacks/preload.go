@@ -182,6 +182,7 @@ func preloadDB(db *ormy.DB, reflectValue reflect.Value, dest interface{}) *ormy.
 	return tx
 }
 
+//nolint:cyclop // inherited from gorm, to be split in #74
 func preload(tx *ormy.DB, rel *schema.Relationship, conds []interface{}, preloads map[string][]interface{}) error {
 	var (
 		reflectValue     = tx.Statement.ReflectValue
