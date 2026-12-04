@@ -376,34 +376,14 @@ func onConflictOption(stmt *ormy.Statement, s *schema.Schema, defaultUpdatingCol
 	return
 }
 
-//nolint:cyclop // inherited from gorm, to be split in #74
 func saveAssociations(db *ormy.DB, rel *schema.Relationship, rValues reflect.Value, selectColumns map[string]bool, restricted bool, defaultUpdatingColumns []string) error {
 	// stop save association loop
 	if checkAssociationsSaved(db, rValues) {
 		return nil
 	}
 
-	var (
-		selects, omits []string
-		onConflict     = onConflictOption(db.Statement, rel.FieldSchema, defaultUpdatingColumns)
-		refName        = rel.Name + "."
-		values         = rValues.Interface()
-	)
-
-	for name, ok := range selectColumns {
-		columnName := ""
-		if strings.HasPrefix(name, refName) {
-			columnName = strings.TrimPrefix(name, refName)
-		}
-
-		if columnName != "" {
-			if ok {
-				selects = append(selects, columnName)
-			} else {
-				omits = append(omits, columnName)
-			}
-		}
-	}
+	selects, omits := relationColumns(selectColumns, rel.Name+".")
+	onConflict := onConflictOption(db.Statement, rel.FieldSchema, defaultUpdatingColumns)
 
 	tx := db.Session(&ormy.Session{NewDB: true}).Clauses(onConflict).Session(&ormy.Session{
 		FullSaveAssociations:     db.FullSaveAssociations,
@@ -430,7 +410,23 @@ func saveAssociations(db *ormy.DB, rel *schema.Relationship, rValues reflect.Val
 		tx = tx.Omit(omits...)
 	}
 
-	return db.AddError(tx.Create(values).Error)
+	return db.AddError(tx.Create(rValues.Interface()).Error)
+}
+
+// relationColumns returns the selected and omitted columns of one relation, given its "Name." prefix.
+func relationColumns(selectColumns map[string]bool, refName string) (selects, omits []string) {
+	for name, ok := range selectColumns {
+		columnName, found := strings.CutPrefix(name, refName)
+		if !found || columnName == "" {
+			continue
+		}
+		if ok {
+			selects = append(selects, columnName)
+		} else {
+			omits = append(omits, columnName)
+		}
+	}
+	return selects, omits
 }
 
 // check association values has been saved
