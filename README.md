@@ -13,10 +13,10 @@ ormy is a maintained fork of [gorm](https://github.com/go-gorm/gorm), the ORM li
 
 ## Status
 
-ormy is new and has no tagged release yet; v0.1.0 is tracked in [#14](https://github.com/ormy-go/ormy/issues/14). Until then, install from main. It needs Go 1.25 or newer.
+ormy is new. The first release is v0.1.0, and before 1.0 a minor release may still change the API. It needs Go 1.25 or newer.
 
 ```sh
-go get github.com/ormy-go/ormy@main github.com/ormy-go/postgres@main
+go get github.com/ormy-go/ormy github.com/ormy-go/postgres
 ```
 
 Drivers: [postgres](https://github.com/ormy-go/postgres), [mysql](https://github.com/ormy-go/mysql), [sqlite](https://github.com/ormy-go/sqlite) and [sqlserver](https://github.com/ormy-go/sqlserver). CI runs every change against all four databases, and each driver's CI runs ormy's test suite too.

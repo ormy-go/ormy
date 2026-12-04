@@ -18,5 +18,7 @@ updates:
     schedule:
       interval: weekly
     ignore:
+      # tests/go.mod replaces these with the local checkouts, so a version bump changes nothing.
+      - dependency-name: github.com/ormy-go/*
       - dependency-name: golang.org/x/text
         versions: [">= 0.42.0"]
