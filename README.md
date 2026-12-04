@@ -64,7 +64,7 @@ The API is gorm's, so the guides at [gorm.io](https://gorm.io) apply once you ch
 
 ## Contributing
 
-Issues and pull requests are welcome. Issues labeled [good first issue](https://github.com/ormy-go/ormy/labels/good%20first%20issue) are a good place to start.
+Issues and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to run the tests and open a pull request, and [SECURITY.md](SECURITY.md) how to report a vulnerability privately. Issues labeled [good first issue](https://github.com/ormy-go/ormy/labels/good%20first%20issue) are a good place to start.
 
 ## License
 

@@ -1,10 +1,3 @@
-# Test Guide
+# Tests
 
-```bash
-cd tests
-# prepare test databases
-docker-compose up
-
-# run all tests
-./tests_all.sh
-```
+How to run these tests: see [CONTRIBUTING.md](../CONTRIBUTING.md#running-the-tests).
