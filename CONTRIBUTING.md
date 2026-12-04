@@ -52,5 +52,6 @@ go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0 run --new-
 - Fill in the pull request template: what changed, why, and how you tested it.
 - Keep gorm compatibility in mind. Code written for gorm should keep working; say in the template if your change breaks that.
 - If you port a fix from a gorm pull request, link it and name its author in the description.
+- The drivers require a tagged ormy release. A driver change that needs a new ormy API lands after that API is merged and tagged here.
 
 A maintainer reviews the pull request and merges it once every check is green.
