@@ -17,10 +17,10 @@ func initializeCallbacks(db *DB) *callbacks {
 	return &callbacks{
 		processors: map[string]*processor{
 			"create": {db: db},
-			"query":  {db: db},
+			"query":  {db: db, countsQueries: true},
 			"update": {db: db},
 			"delete": {db: db},
-			"row":    {db: db},
+			"row":    {db: db, countsQueries: true},
 			"raw":    {db: db},
 		},
 	}
@@ -32,10 +32,11 @@ type callbacks struct {
 }
 
 type processor struct {
-	db        *DB
-	Clauses   []string
-	fns       []func(*DB)
-	callbacks []*callback
+	db            *DB
+	Clauses       []string
+	fns           []func(*DB)
+	callbacks     []*callback
+	countsQueries bool
 }
 
 type callback struct {
@@ -171,6 +172,9 @@ func (p *processor) Execute(db *DB) *DB {
 			}
 			return db.Dialector.Explain(sql, vars...), db.RowsAffected
 		}, db.Error)
+		if p.countsQueries {
+			warnRepeatedQuery(db, stmt)
+		}
 	}
 
 	if !stmt.DB.DryRun {

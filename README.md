@@ -62,6 +62,12 @@ gorm's plugins, such as gorm.io/gen and gorm.io/plugin/dbresolver, import gorm.i
 
 The API is gorm's, so the guides at [gorm.io](https://gorm.io) apply once you change the import paths.
 
+For development or tests, pass `ormy.WithQueryCounter(ctx)` to `db.WithContext`.
+The logger warns once when the same query shape runs for the eleventh time
+within that context. Different values for SQL placeholders share a count.
+Use `ormy.WithQueryCounterConfig` to set a different threshold or record warnings
+in a test.
+
 ## Contributing
 
 Issues and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to run the tests and open a pull request, and [SECURITY.md](SECURITY.md) how to report a vulnerability privately. Issues labeled [good first issue](https://github.com/ormy-go/ormy/labels/good%20first%20issue) are a good place to start.
