@@ -1534,3 +1534,40 @@ func TestNotWithEmptyTypedListExcludesNullRows(t *testing.T) {
 		t.Fatalf("IDs = %v, want %v", got, want)
 	}
 }
+
+func TestNotGroupKeepsParenthesesOfStringOrMember(t *testing.T) {
+	type NotGroupItem struct {
+		ID   int
+		Code string
+		Qty  int
+		Flag bool
+	}
+
+	if err := DB.AutoMigrate(&NotGroupItem{}); err != nil {
+		t.Fatal(err)
+	}
+	tx := DB.Begin()
+	if tx.Error != nil {
+		t.Fatal(tx.Error)
+	}
+	t.Cleanup(func() { tx.Rollback() })
+
+	items := []NotGroupItem{{Code: "a", Qty: 4}, {Code: "b", Qty: 2}, {Code: "z", Qty: 2}}
+	if err := tx.Create(&items).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	// NOT (code = 'z' OR (flag = true OR qty = 4)) holds only for b.
+	var got []string
+	err := tx.Model(&NotGroupItem{}).
+		Where("id IN ?", []int{items[0].ID, items[1].ID, items[2].ID}).
+		Not(tx.Where("code", "z").Or("flag = ? OR qty = ?", true, 4)).
+		Order("id").
+		Pluck("code", &got).Error
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"b"}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("codes = %v, want %v", got, want)
+	}
+}

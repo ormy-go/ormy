@@ -129,6 +129,23 @@ func TestWhere(t *testing.T) {
 			"SELECT * FROM `users` WHERE NOT ((`users`.`id` = ? AND `age` > ?) OR `score` < ?)",
 			[]interface{}{"1", 18, 100},
 		},
+		{
+			// An Or member written as a string with OR or AND keeps its parentheses after NOT (#96).
+			[]clause.Interface{clause.Select{}, clause.From{}, clause.Where{
+				Exprs: []clause.Expression{clause.Not(clause.Eq{Column: "code", Value: "z"},
+					clause.Or(clause.Expr{SQL: "flag = ? OR qty = ?", Vars: []interface{}{true, 4}}))},
+			}},
+			"SELECT * FROM `users` WHERE (`code` <> ? AND NOT (flag = ? OR qty = ?))",
+			[]interface{}{"z", true, 4},
+		},
+		{
+			[]clause.Interface{clause.Select{}, clause.From{}, clause.Where{
+				Exprs: []clause.Expression{clause.Not(clause.Eq{Column: "code", Value: "z"},
+					clause.And(clause.NamedExpr{SQL: "flag = @f AND qty = @q", Vars: []interface{}{map[string]interface{}{"f": true, "q": 4}}}))},
+			}},
+			"SELECT * FROM `users` WHERE (`code` <> ? AND NOT (flag = ? AND qty = ?))",
+			[]interface{}{"z", true, 4},
+		},
 	}
 
 	for idx, result := range results {
