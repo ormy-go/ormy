@@ -129,6 +129,28 @@ func TestWhere(t *testing.T) {
 			"SELECT * FROM `users` WHERE NOT ((`users`.`id` = ? AND `age` > ?) OR `score` < ?)",
 			[]interface{}{"1", 18, 100},
 		},
+		{
+			// AND or OR next to a line break or a tab counts as one next to a space (#94).
+			[]clause.Interface{clause.Select{}, clause.From{}, clause.Where{
+				Exprs: []clause.Expression{
+					clause.Eq{Column: "code", Value: "b"},
+					clause.Expr{SQL: "qty = ? OR\nqty = ?", Vars: []interface{}{7, 1}},
+					clause.Expr{SQL: "qty = ?\tAND\tflag = ?", Vars: []interface{}{1, true}},
+				},
+			}},
+			"SELECT * FROM `users` WHERE `code` = ? AND (qty = ? OR\nqty = ?) AND (qty = ?\tAND\tflag = ?)",
+			[]interface{}{"b", 7, 1, 1, true},
+		},
+		{
+			[]clause.Interface{clause.Select{}, clause.From{}, clause.Where{
+				Exprs: []clause.Expression{
+					clause.Not(clause.Expr{SQL: "qty = ? OR\nqty = ?", Vars: []interface{}{7, 1}}),
+					clause.Expr{SQL: "`deleted_at` IS NULL"},
+				},
+			}},
+			"SELECT * FROM `users` WHERE NOT (qty = ? OR\nqty = ?) AND `deleted_at` IS NULL",
+			[]interface{}{7, 1},
+		},
 	}
 
 	for idx, result := range results {

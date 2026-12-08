@@ -1534,3 +1534,50 @@ func TestNotWithEmptyTypedListExcludesNullRows(t *testing.T) {
 		t.Fatalf("IDs = %v, want %v", got, want)
 	}
 }
+
+func TestConditionWithOrNextToLineBreakIsGrouped(t *testing.T) {
+	type LineBreakItem struct {
+		ID        int
+		Code      string
+		Qty       int
+		DeletedAt ormy.DeletedAt
+	}
+
+	if err := DB.AutoMigrate(&LineBreakItem{}); err != nil {
+		t.Fatal(err)
+	}
+	tx := DB.Begin()
+	if tx.Error != nil {
+		t.Fatal(tx.Error)
+	}
+	t.Cleanup(func() { tx.Rollback() })
+
+	items := []LineBreakItem{{Code: "a", Qty: 1}, {Code: "b", Qty: 2}}
+	if err := tx.Create(&items).Error; err != nil {
+		t.Fatal(err)
+	}
+	ids := []int{items[0].ID, items[1].ID}
+
+	// code = 'b' AND (qty = 7 OR qty = 1) matches no row.
+	var got []string
+	if err := tx.Model(&LineBreakItem{}).Where("id IN ?", ids).Where("code = ?", "b").
+		Where("qty = ? OR\nqty = ?", 7, 1).Pluck("code", &got).Error; err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 0 {
+		t.Fatalf("codes = %v, want none", got)
+	}
+
+	// The soft-delete condition applies to the whole string, so a deleted row stays out.
+	if err := tx.Delete(&LineBreakItem{}, "id = ?", items[0].ID).Error; err != nil {
+		t.Fatal(err)
+	}
+	got = nil
+	if err := tx.Model(&LineBreakItem{}).Where("qty = ?\tOR\tqty = ?", 1, 2).Order("id").
+		Pluck("code", &got).Error; err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"b"}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("codes = %v, want %v", got, want)
+	}
+}
