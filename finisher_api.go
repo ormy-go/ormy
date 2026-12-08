@@ -201,6 +201,19 @@ func (db *DB) FindInBatches(dest interface{}, batchSize int, fc func(tx *DB, bat
 		batch        int
 	)
 
+	// Each batch after the first adds a primary key condition. Where(a).Or(b) builds "a OR b",
+	// so that condition would only bind to b ("a OR b AND id > ?"), and rows matching a would be
+	// read again in every batch. Group the existing conditions first: "(a OR b) AND id > ?".
+	if c, ok := tx.Statement.Clauses["WHERE"]; ok {
+		if where, ok := c.Expression.(clause.Where); ok && hasOrConditions(where.Exprs) {
+			grouped := tx.getInstance()
+			c.Expression = clause.Where{Exprs: []clause.Expression{clause.AndConditions(where)}}
+			grouped.Statement.Clauses["WHERE"] = c
+			tx = grouped.Session(&Session{})
+			queryDB = tx
+		}
+	}
+
 	// user specified offset or limit
 	var totalSize int
 	if c, ok := tx.Statement.Clauses["LIMIT"]; ok {
@@ -261,6 +274,15 @@ func (db *DB) FindInBatches(dest interface{}, batchSize int, fc func(tx *DB, bat
 
 	tx.RowsAffected = rowsAffected
 	return tx
+}
+
+func hasOrConditions(exprs []clause.Expression) bool {
+	for _, expr := range exprs {
+		if _, ok := expr.(clause.OrConditions); ok {
+			return true
+		}
+	}
+	return false
 }
 
 func (db *DB) assignInterfacesToValue(values ...interface{}) {

@@ -341,6 +341,43 @@ func TestFindInBatchesRejectsNonPositiveBatchSize(t *testing.T) {
 	}
 }
 
+func TestFindInBatchesWithOrConditions(t *testing.T) {
+	users := []User{
+		*GetUser("find_in_batches_or_a", Config{}),
+		*GetUser("find_in_batches_or_b", Config{}),
+		*GetUser("find_in_batches_or_c", Config{}),
+		*GetUser("find_in_batches_or_a", Config{}),
+		*GetUser("find_in_batches_or_b", Config{}),
+		*GetUser("find_in_batches_or_a", Config{}),
+	}
+	DB.Create(&users)
+
+	var (
+		results []User
+		ids     []uint
+	)
+	result := DB.Where("name = ?", "find_in_batches_or_a").Or("name = ?", "find_in_batches_or_b").FindInBatches(&results, 2, func(tx *ormy.DB, batch int) error {
+		if batch > len(users) {
+			return fmt.Errorf("batch %d: rows are read again", batch)
+		}
+		for _, user := range results {
+			ids = append(ids, user.ID)
+		}
+		return nil
+	})
+	if result.Error != nil || result.RowsAffected != 5 {
+		t.Fatalf("failed to batch find, got error %v, rows affected: %v", result.Error, result.RowsAffected)
+	}
+
+	var expected []uint
+	for _, user := range users {
+		if user.Name != "find_in_batches_or_c" {
+			expected = append(expected, user.ID)
+		}
+	}
+	AssertEqual(t, ids, expected)
+}
+
 func TestFindInBatchesWithOffsetLimit(t *testing.T) {
 	users := []User{
 		*GetUser("find_in_batches_with_offset_limit", Config{}),
