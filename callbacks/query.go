@@ -54,7 +54,7 @@ func BuildQuerySQL(db *ormy.DB) {
 			}
 
 			if len(conds) > 0 {
-				db.Statement.AddClause(clause.Where{Exprs: conds})
+				db.Statement.AddConditions(conds...)
 			}
 		}
 

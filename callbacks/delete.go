@@ -134,7 +134,7 @@ func Delete(config *Config) func(db *ormy.DB) {
 				column, values := schema.ToQueryValues(db.Statement.Table, db.Statement.Schema.PrimaryFieldDBNames, queryValues)
 
 				if len(values) > 0 {
-					db.Statement.AddClause(clause.Where{Exprs: []clause.Expression{clause.IN{Column: column, Values: values}}})
+					db.Statement.AddConditions(clause.IN{Column: column, Values: values})
 				}
 
 				if db.Statement.ReflectValue.CanAddr() && db.Statement.Dest != db.Statement.Model && db.Statement.Model != nil {
@@ -142,7 +142,7 @@ func Delete(config *Config) func(db *ormy.DB) {
 					column, values = schema.ToQueryValues(db.Statement.Table, db.Statement.Schema.PrimaryFieldDBNames, queryValues)
 
 					if len(values) > 0 {
-						db.Statement.AddClause(clause.Where{Exprs: []clause.Expression{clause.IN{Column: column, Values: values}}})
+						db.Statement.AddConditions(clause.IN{Column: column, Values: values})
 					}
 				}
 			}

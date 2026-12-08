@@ -203,13 +203,13 @@ func ConvertToAssignments(stmt *ormy.Statement) (set clause.Set) {
 				if !isZero {
 					_, primaryValues := schema.GetIdentityFieldValuesMap(stmt.Context, stmt.ReflectValue, stmt.Schema.PrimaryFields)
 					column, values := schema.ToQueryValues("", stmt.Schema.PrimaryFieldDBNames, primaryValues)
-					stmt.AddClause(clause.Where{Exprs: []clause.Expression{clause.IN{Column: column, Values: values}}})
+					stmt.AddConditions(clause.IN{Column: column, Values: values})
 				}
 			}
 		case reflect.Struct:
 			for _, field := range stmt.Schema.PrimaryFields {
 				if value, isZero := field.ValueOf(stmt.Context, stmt.ReflectValue); !isZero {
-					stmt.AddClause(clause.Where{Exprs: []clause.Expression{clause.Eq{Column: field.DBName, Value: value}}})
+					stmt.AddConditions(clause.Eq{Column: field.DBName, Value: value})
 				}
 			}
 		}
@@ -317,7 +317,7 @@ func ConvertToAssignments(stmt *ormy.Statement) (set clause.Set) {
 						}
 					} else {
 						if value, isZero := field.ValueOf(stmt.Context, updatingValue); !isZero {
-							stmt.AddClause(clause.Where{Exprs: []clause.Expression{clause.Eq{Column: field.DBName, Value: value}}})
+							stmt.AddConditions(clause.Eq{Column: field.DBName, Value: value})
 						}
 					}
 				}

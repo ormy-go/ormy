@@ -281,6 +281,32 @@ func (stmt *Statement) AddClause(v clause.Interface) {
 	}
 }
 
+// AddConditions adds exprs to the WHERE clause so that they limit all of it. A record's primary key or a finisher's
+// inline conditions use it: added after Where(a).Or(b) with AddClause, they would be joined as `a OR b AND exprs`
+// and bind to b only. When the WHERE clause has a top-level Or, its conditions are grouped first, giving
+// `(a OR b) AND exprs`; a lone Or(b) is read as b.
+func (stmt *Statement) AddConditions(exprs ...clause.Expression) {
+	if c, ok := stmt.Clauses["WHERE"]; ok {
+		if where, ok := c.Expression.(clause.Where); ok {
+			if len(where.Exprs) == 1 {
+				if or, ok := where.Exprs[0].(clause.OrConditions); ok {
+					// A lone Or(b) is the whole condition: b.
+					c.Expression = clause.Where(or)
+					stmt.Clauses["WHERE"] = c
+				}
+			}
+			for _, expr := range where.Exprs {
+				if _, ok := expr.(clause.OrConditions); ok && len(where.Exprs) > 1 {
+					c.Expression = clause.Where{Exprs: []clause.Expression{clause.AndConditions(where)}}
+					stmt.Clauses["WHERE"] = c
+					break
+				}
+			}
+		}
+	}
+	stmt.AddClause(clause.Where{Exprs: exprs})
+}
+
 // AddClauseIfNotExists add clause if not exists
 func (stmt *Statement) AddClauseIfNotExists(v clause.Interface) {
 	if c, ok := stmt.Clauses[v.Name()]; !ok || c.Expression == nil {
