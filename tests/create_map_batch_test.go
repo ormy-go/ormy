@@ -267,3 +267,73 @@ func checkOwnID(t *testing.T, name string, id interface{}) {
 		t.Errorf("%q got ID %v, which belongs to %q", name, id, stored.Name)
 	}
 }
+
+// ON CONFLICT DO UPDATE (#93): mysql numbers only the inserted rows from LastInsertId, and counts an
+// updated row as 2 affected rows, so a row that updated another one must not be numbered, nor shift
+// the rows after it. A row may stay without its ID, but must never get the ID of another row.
+func TestCreateInBatchesUpsertedRowIDs(t *testing.T) {
+	if DB.Name() == "sqlserver" {
+		t.Skip("sqlserver upserts with MERGE through its own path")
+	}
+	upserts := map[string]clause.OnConflict{
+		"update all": {Columns: []clause.Column{{Name: "name"}}, UpdateAll: true},
+		"do updates": {Columns: []clause.Column{{Name: "name"}}, DoUpdates: clause.AssignmentColumns([]string{"note"})},
+	}
+
+	for name, upsert := range upserts {
+		t.Run(name, func(t *testing.T) {
+			if err := errors.Join(DB.Migrator().DropTable(&UpsertedRowUser{}), DB.AutoMigrate(&UpsertedRowUser{})); err != nil {
+				t.Fatalf("failed to recreate the table, got error %v", err)
+			}
+			if err := DB.Create(&[]UpsertedRowUser{{Name: "old", Note: "v1"}, {Name: "other"}}).Error; err != nil {
+				t.Fatalf("failed to create the existing rows, got error %v", err)
+			}
+
+			users := []UpsertedRowUser{{Name: "old", Note: "v2"}, {Name: "new"}}
+			rows := []map[string]interface{}{{"name": "old", "note": "v3"}, {"name": "newer", "note": ""}}
+			err := errors.Join(
+				DB.Clauses(upsert).Create(&users).Error,
+				DB.Model(&UpsertedRowUser{}).Clauses(upsert).Create(&rows).Error,
+			)
+			if err != nil {
+				t.Fatalf("upsert failed, got error %v", err)
+			}
+			for _, user := range users {
+				checkOwnUpsertedID(t, user.Name, user.ID)
+			}
+			for _, row := range rows {
+				checkOwnUpsertedID(t, fmt.Sprint(row["name"]), row["id"])
+			}
+			var old UpsertedRowUser
+			if err := DB.First(&old, "name = ?", "old").Error; err != nil || old.Note != "v3" {
+				t.Errorf("the row old wasn't updated: %+v, error %v", old, err)
+			}
+
+			// Rows that are all inserted still get their IDs.
+			fresh := []UpsertedRowUser{{Name: "fresh1"}, {Name: "fresh2"}}
+			if err := DB.Clauses(upsert).Create(&fresh).Error; err != nil {
+				t.Fatalf("upsert failed, got error %v", err)
+			}
+			for _, user := range fresh {
+				if user.ID == 0 {
+					t.Errorf("%q got no ID", user.Name)
+				}
+				checkOwnUpsertedID(t, user.Name, user.ID)
+			}
+		})
+	}
+}
+
+type UpsertedRowUser struct {
+	ID   uint
+	Name string `gorm:"size:64;uniqueIndex"`
+	Note string
+}
+
+func checkOwnUpsertedID(t *testing.T, name string, id interface{}) {
+	t.Helper()
+	var stored UpsertedRowUser
+	if id != nil && fmt.Sprint(id) != "0" && (DB.First(&stored, id).Error != nil || stored.Name != name) {
+		t.Errorf("%q got ID %v, which belongs to %q", name, id, stored.Name)
+	}
+}

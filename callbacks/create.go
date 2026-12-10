@@ -69,6 +69,13 @@ func Create(config *Config) func(db *ormy.DB) {
 		onConflict, _ := db.Statement.Clauses["ON CONFLICT"].Expression.(clause.OnConflict)
 		insert, _ := db.Statement.Clauses["INSERT"].Expression.(clause.Insert)
 		skipsRows := onConflict.DoNothing || strings.Contains(strings.ToUpper(insert.Modifier), "IGNORE")
+		// ON CONFLICT DO UPDATE (mysql's ON DUPLICATE KEY UPDATE) counts an updated row as 2 affected rows, or 0
+		// when nothing changed, and numbers only the inserted ones. When every row is numbered, they all went in
+		// only if RowsAffected is the number of rows; otherwise leave the IDs alone.
+		// shortcut: rows that bring their own key (an association save) are counted 0, 1 or 2 as well, so a batch
+		// with some of them is still numbered as before; a row without a key that updates another through a
+		// unique key there goes unnoticed.
+		updatesRows := !onConflict.DoNothing && (onConflict.UpdateAll || len(onConflict.DoUpdates) > 0)
 
 		if db.Statement.SQL.Len() == 0 {
 			db.Statement.SQL.Grow(180)
@@ -196,6 +203,9 @@ func Create(config *Config) func(db *ormy.DB) {
 			if skipsRows && db.RowsAffected < int64(numbered) {
 				return
 			}
+			if updatesRows && numbered == len(mapValues) && db.RowsAffected != int64(numbered) {
+				return
+			}
 
 			if config.LastInsertIDReversed {
 				insertID -= int64(numbered-1) * schema.DefaultAutoIncrementIncrement
@@ -217,17 +227,21 @@ func Create(config *Config) func(db *ormy.DB) {
 
 			switch db.Statement.ReflectValue.Kind() {
 			case reflect.Slice, reflect.Array:
-				numbered := 0
+				numbered, rows := 0, 0
 				for i := 0; i < db.Statement.ReflectValue.Len(); i++ {
 					rv := db.Statement.ReflectValue.Index(i)
 					if reflect.Indirect(rv).Kind() != reflect.Struct {
 						break
 					}
+					rows++
 					if _, isZero := pkField.ValueOf(db.Statement.Context, rv); isZero {
 						numbered++
 					}
 				}
 				if skipsRows && db.RowsAffected < int64(numbered) {
+					return
+				}
+				if updatesRows && numbered == rows && db.RowsAffected != int64(numbered) {
 					return
 				}
 
