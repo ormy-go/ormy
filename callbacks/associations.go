@@ -10,15 +10,45 @@ import (
 	"github.com/ormy-go/ormy/utils"
 )
 
+// mapUpdateNames is the keys of an update's map values, nil for any other statement. Such an update saves only the
+// associations the map names (or Select names), not every one loaded in its model: Model(&user).Update("age", 1)
+// would otherwise write back user's loaded pets, and insert again one deleted since it was loaded (gorm#7599).
+func mapUpdateNames(db *ormy.DB, create bool) map[string]interface{} {
+	if create {
+		return nil
+	}
+	switch dest := db.Statement.Dest.(type) {
+	case map[string]interface{}:
+		return dest
+	case *map[string]interface{}:
+		if dest != nil {
+			return *dest
+		}
+	}
+	return nil
+}
+
+func skipAssociation(rel *schema.Relationship, selectColumns map[string]bool, restricted bool, mapNames map[string]interface{}) bool {
+	v, ok := selectColumns[rel.Name]
+	if (ok && !v) || (!ok && restricted) {
+		return true
+	}
+	if _, named := mapNames[rel.Name]; mapNames != nil && !named && !ok {
+		return true
+	}
+	return false
+}
+
 //nolint:cyclop // inherited from gorm, to be split in #74
 func SaveBeforeAssociations(create bool) func(db *ormy.DB) {
 	return func(db *ormy.DB) {
 		if db.Error == nil && db.Statement.Schema != nil {
 			selectColumns, restricted := db.Statement.SelectAndOmitColumns(create, !create)
+			mapNames := mapUpdateNames(db, create)
 
 			// Save Belongs To associations
 			for _, rel := range db.Statement.Schema.Relationships.BelongsTo {
-				if v, ok := selectColumns[rel.Name]; (ok && !v) || (!ok && restricted) {
+				if skipAssociation(rel, selectColumns, restricted, mapNames) {
 					continue
 				}
 
@@ -113,10 +143,11 @@ func SaveAfterAssociations(create bool) func(db *ormy.DB) {
 	return func(db *ormy.DB) {
 		if db.Error == nil && db.Statement.Schema != nil {
 			selectColumns, restricted := db.Statement.SelectAndOmitColumns(create, !create)
+			mapNames := mapUpdateNames(db, create)
 
 			// Save Has One associations
 			for _, rel := range db.Statement.Schema.Relationships.HasOne {
-				if v, ok := selectColumns[rel.Name]; (ok && !v) || (!ok && restricted) {
+				if skipAssociation(rel, selectColumns, restricted, mapNames) {
 					continue
 				}
 
@@ -190,7 +221,7 @@ func SaveAfterAssociations(create bool) func(db *ormy.DB) {
 
 			// Save Has Many associations
 			for _, rel := range db.Statement.Schema.Relationships.HasMany {
-				if v, ok := selectColumns[rel.Name]; (ok && !v) || (!ok && restricted) {
+				if skipAssociation(rel, selectColumns, restricted, mapNames) {
 					continue
 				}
 
@@ -263,7 +294,7 @@ func SaveAfterAssociations(create bool) func(db *ormy.DB) {
 
 			// Save Many2Many associations
 			for _, rel := range db.Statement.Schema.Relationships.Many2Many {
-				if v, ok := selectColumns[rel.Name]; (ok && !v) || (!ok && restricted) {
+				if skipAssociation(rel, selectColumns, restricted, mapNames) {
 					continue
 				}
 

@@ -1047,3 +1047,59 @@ func TestUpdatesZeroModelReturning(t *testing.T) {
 	AssertEqual(t, returned.ID, user.ID)
 	AssertEqual(t, returned.Age, 77)
 }
+
+// An update from a map writes the map's columns, not the associations loaded in the model (gorm#7599): a pet
+// deleted since the user was loaded must not be inserted again. Selecting the associations still saves them.
+// The pet is counted by owner and name, not by ID: SQL Server inserts it again under a new identity value.
+func TestUpdateFromMapLeavesLoadedAssociations(t *testing.T) {
+	user := *GetUser("update_map_associations", Config{Pets: 2})
+	if err := DB.Create(&user).Error; err != nil {
+		t.Fatalf("failed to create the user, got error %v", err)
+	}
+	deleted := user.Pets[0].Name
+	countDeleted := func() int64 {
+		var count int64
+		DB.Unscoped().Model(&Pet{}).Where("user_id = ? AND name = ?", user.ID, deleted).Count(&count)
+		return count
+	}
+
+	updates := map[string]func() error{
+		"Update":        func() error { return DB.Model(&user).Update("age", 30).Error },
+		"UpdateColumn":  func() error { return DB.Model(&user).UpdateColumn("age", 31).Error },
+		"Updates":       func() error { return DB.Model(&user).Updates(map[string]interface{}{"age": 32}).Error },
+		"UpdateColumns": func() error { return DB.Model(&user).UpdateColumns(map[string]interface{}{"age": 33}).Error },
+	}
+	for name, update := range updates {
+		t.Run(name, func(t *testing.T) {
+			err := DB.Unscoped().Where("user_id = ? AND name = ?", user.ID, deleted).Delete(&Pet{}).Error
+			if err != nil {
+				t.Fatalf("failed to delete the pet, got error %v", err)
+			}
+			if err := update(); err != nil {
+				t.Fatalf("update failed, got error %v", err)
+			}
+			if countDeleted() != 0 {
+				t.Errorf("the deleted pet was inserted again")
+			}
+		})
+	}
+
+	err := DB.Model(&user).Select(clause.Associations, "age").Updates(map[string]interface{}{"age": 34}).Error
+	if err != nil {
+		t.Fatalf("update failed, got error %v", err)
+	}
+	if countDeleted() != 1 {
+		t.Errorf("Select(clause.Associations) didn't save the loaded pets")
+	}
+
+	// A belongs-to association the map names is still saved.
+	company := Company{Name: "update_map_associations_company"}
+	if err := DB.Model(&user).Update("Company", &company).Error; err != nil {
+		t.Fatalf("update failed, got error %v", err)
+	}
+	var stored User
+	if err := DB.First(&stored, user.ID).Error; err != nil || stored.CompanyID == nil || *stored.CompanyID == 0 ||
+		DB.First(&Company{}, *stored.CompanyID).Error != nil {
+		t.Errorf("Update(\"Company\") didn't save the company: %+v, company %+v, error %v", stored, company, err)
+	}
+}
