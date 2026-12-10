@@ -188,3 +188,36 @@ func TestCount(t *testing.T) {
 		t.Errorf("no error should raise when using count with preload, but got %v", err)
 	}
 }
+
+// An Order or a Select that a scope adds is applied by Count like one on the chain (gorm#7516): the
+// ORDER BY is dropped without a GROUP BY, which postgres would refuse next to count(*).
+func TestCountWithOrderInScope(t *testing.T) {
+	user := *GetUser("count_order_in_scope", Config{})
+	DB.Create(&user)
+
+	byName := func(db *ormy.DB) *ormy.DB { return db.Where("name = ?", user.Name).Order("name") }
+
+	var count int64
+	if err := DB.Model(&User{}).Scopes(byName).Count(&count).Error; err != nil || count != 1 {
+		t.Errorf("count with an Order in a scope: got %v, error %v", count, err)
+	}
+
+	// The scope is applied once, and a later Find on the same chain still uses it.
+	tx := DB.Model(&User{}).Scopes(byName)
+	var users []User
+	if err := tx.Count(&count).Find(&users).Error; err != nil || count != 1 || len(users) != 1 {
+		t.Errorf("count then find with a scope: got %v and %d users, error %v", count, len(users), err)
+	}
+
+	// A Group in a scope counts the groups, as one on the chain does.
+	DB.Create(GetUser("count_order_in_scope", Config{}))
+	byNameGroup := func(db *ormy.DB) *ormy.DB { return db.Where("name = ?", user.Name).Group("name") }
+	if err := DB.Model(&User{}).Scopes(byNameGroup).Count(&count).Error; err != nil || count != 1 {
+		t.Errorf("count with a Group in a scope: got %v groups, error %v", count, err)
+	}
+
+	result := DB.Session(&ormy.Session{DryRun: true}).Model(&User{}).Scopes(byName).Count(&count)
+	if sql := result.Statement.SQL.String(); strings.Contains(sql, "ORDER BY") {
+		t.Errorf("Count kept the scope's ORDER BY: %v", sql)
+	}
+}

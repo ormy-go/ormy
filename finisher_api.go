@@ -491,6 +491,10 @@ func (db *DB) Delete(value interface{}, conds ...interface{}) (tx *DB) {
 
 func (db *DB) Count(count *int64) (tx *DB) {
 	tx = db.getInstance()
+	// Apply the scopes now, as Execute would, so the Select, Order and Group they add are seen below.
+	for len(tx.Statement.scopes) > 0 {
+		tx = tx.executeScopes()
+	}
 	if tx.Statement.Model == nil {
 		tx.Statement.Model = tx.Statement.Dest
 		defer func() {
@@ -498,7 +502,7 @@ func (db *DB) Count(count *int64) (tx *DB) {
 		}()
 	}
 
-	if selectClause, ok := db.Statement.Clauses["SELECT"]; ok {
+	if selectClause, ok := tx.Statement.Clauses["SELECT"]; ok {
 		defer func() {
 			tx.Statement.Clauses["SELECT"] = selectClause
 		}()
@@ -532,8 +536,8 @@ func (db *DB) Count(count *int64) (tx *DB) {
 		tx.Statement.AddClause(clause.Select{Expression: expr})
 	}
 
-	if orderByClause, ok := db.Statement.Clauses["ORDER BY"]; ok {
-		if _, ok := db.Statement.Clauses["GROUP BY"]; !ok {
+	if orderByClause, ok := tx.Statement.Clauses["ORDER BY"]; ok {
+		if _, ok := tx.Statement.Clauses["GROUP BY"]; !ok {
 			delete(tx.Statement.Clauses, "ORDER BY")
 			defer func() {
 				tx.Statement.Clauses["ORDER BY"] = orderByClause
@@ -544,7 +548,7 @@ func (db *DB) Count(count *int64) (tx *DB) {
 	tx.Statement.Dest = count
 	tx = tx.callbacks.Query().Execute(tx)
 
-	if _, ok := db.Statement.Clauses["GROUP BY"]; ok || tx.RowsAffected != 1 {
+	if _, ok := tx.Statement.Clauses["GROUP BY"]; ok || tx.RowsAffected != 1 {
 		*count = tx.RowsAffected
 	}
 
