@@ -4,6 +4,7 @@ import (
 	"context"
 	"math"
 	"reflect"
+	"sync"
 	"testing"
 	"time"
 )
@@ -209,5 +210,70 @@ func TestUnixSecondSerializer_Value(t *testing.T) {
 				t.Errorf("UnixSecondSerializer.Value() = %v, want %v", got, tt.want)
 			}
 		})
+	}
+}
+
+func TestUnixSecondSerializerScanClearsNull(t *testing.T) {
+	type stamp struct {
+		Seconds int64  `gorm:"serializer:unixtime;type:datetime"`
+		Pointer *int64 `gorm:"serializer:unixtime;type:datetime"`
+	}
+
+	model := stamp{}
+	parsed, err := Parse(&model, &sync.Map{}, NamingStrategy{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	dst := reflect.ValueOf(&model).Elem()
+	first := time.Unix(123456, 0).UTC()
+
+	for _, step := range []struct {
+		value interface{}
+		want  int64
+	}{
+		{first, first.Unix()},
+		{nil, 0},
+		{first, first.Unix()},
+	} {
+		for _, name := range []string{"Seconds", "Pointer"} {
+			field := parsed.LookUpField(name)
+			if err := field.Serializer.Scan(ctx, field, dst, step.value); err != nil {
+				t.Fatalf("scan %s from %v: %v", name, step.value, err)
+			}
+		}
+
+		if model.Seconds != step.want {
+			t.Errorf("scan %v: Seconds = %d, want %d", step.value, model.Seconds, step.want)
+		}
+		if step.value == nil {
+			if model.Pointer != nil {
+				t.Errorf("scan NULL: Pointer = %d, want nil", *model.Pointer)
+			}
+		} else if model.Pointer == nil || *model.Pointer != step.want {
+			t.Errorf("scan %v: Pointer = %v, want a pointer to %d", step.value, model.Pointer, step.want)
+		}
+	}
+}
+
+func TestUnixSecondSerializerScanNullKeepsNilEmbeddedField(t *testing.T) {
+	type stamp struct {
+		Seconds int64 `gorm:"serializer:unixtime;type:datetime"`
+	}
+	type holder struct {
+		Stamp *stamp `gorm:"embedded"`
+	}
+
+	model := holder{}
+	parsed, err := Parse(&model, &sync.Map{}, NamingStrategy{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	field := parsed.LookUpField("Seconds")
+	if err := field.Serializer.Scan(context.Background(), field, reflect.ValueOf(&model).Elem(), nil); err != nil {
+		t.Fatal(err)
+	}
+	if model.Stamp != nil {
+		t.Fatalf("scanning NULL allocated the embedded field: %+v", model.Stamp)
 	}
 }
