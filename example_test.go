@@ -43,7 +43,7 @@ func ExampleOpen() {
 	if err != nil {
 		panic(err)
 	}
-	fmt.Println(db.Dialector.Name())
+	fmt.Println(db.Name())
 	// Output: dummy
 }
 
