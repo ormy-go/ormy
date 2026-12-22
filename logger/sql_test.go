@@ -21,6 +21,14 @@ func (j JSON) Value() (driver.Value, error) {
 	return json.RawMessage(j).MarshalJSON()
 }
 
+type (
+	stringerFloat32 float32
+	stringerFloat64 float64
+)
+
+func (stringerFloat32) String() string { return "custom" }
+func (stringerFloat64) String() string { return "custom" }
+
 type ExampleStruct struct {
 	Name string
 	Val  string
@@ -39,6 +47,7 @@ func TestExplainSQL(t *testing.T) {
 	type password []byte
 	type intType int
 	type floatType float64
+	type shortFloat float32
 	var (
 		tt                 = now.MustParse("2020-02-23 11:10:10")
 		myrole             = role("admin")
@@ -121,7 +130,12 @@ func TestExplainSQL(t *testing.T) {
 			SQL:           "create table users (name, age, height, actived, bytes, create_at, update_at, deleted_at, email, role, pass, float_val) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
 			NumericRegexp: nil,
 			Vars:          []interface{}{"jinzhu?", 1, 999.99, true, []byte("12345"), tt, &tt, nil, "w@g.\"com", myrole, pwd, floatVal},
-			Result:        `create table users (name, age, height, actived, bytes, create_at, update_at, deleted_at, email, role, pass, float_val) values ("jinzhu?", 1, 999.99, true, "12345", "2020-02-23 11:10:10", "2020-02-23 11:10:10", NULL, "w@g.""com", "admin", "pass", 1.230000)`,
+			Result:        `create table users (name, age, height, actived, bytes, create_at, update_at, deleted_at, email, role, pass, float_val) values ("jinzhu?", 1, 999.99, true, "12345", "2020-02-23 11:10:10", "2020-02-23 11:10:10", NULL, "w@g.""com", "admin", "pass", 1.23)`,
+		},
+		{
+			SQL:    "SELECT ?, ?, ?, ?",
+			Vars:   []interface{}{floatType(0.0000001), shortFloat(0.1), stringerFloat32(0.0000001), stringerFloat64(1.23456789012345)},
+			Result: "SELECT 0.0000001, 0.1, 0.0000001, 1.23456789012345",
 		},
 	}
 
