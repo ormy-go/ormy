@@ -118,11 +118,17 @@ type UnixSecondSerializer struct{}
 // Scan implements serializer interface
 func (UnixSecondSerializer) Scan(ctx context.Context, field *Field, dst reflect.Value, dbValue interface{}) (err error) {
 	t := sql.NullTime{}
-	if err = t.Scan(dbValue); err == nil && t.Valid {
-		err = field.Set(ctx, dst, t.Time.Unix())
+	if err = t.Scan(dbValue); err != nil {
+		return err
 	}
-
-	return
+	if !t.Valid {
+		// Don't allocate a nil embedded struct just to store a zero value.
+		if _, zero := field.ValueOf(ctx, dst); zero {
+			return nil
+		}
+		return field.Set(ctx, dst, nil)
+	}
+	return field.Set(ctx, dst, t.Time.Unix())
 }
 
 // Value implements serializer interface
