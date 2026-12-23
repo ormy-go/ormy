@@ -80,3 +80,32 @@ func TestNamedArg(t *testing.T) {
 		t.Errorf("should return record not found error, but got %v", err)
 	}
 }
+
+func TestNamedArgFollowedByTab(t *testing.T) {
+	type NamedTabUser struct {
+		ormy.Model
+		Name1 string
+		Name2 string
+	}
+
+	DB.Migrator().DropTable(&NamedTabUser{})
+	if err := DB.AutoMigrate(&NamedTabUser{}); err != nil {
+		t.Fatalf("failed to migrate, got error: %v", err)
+	}
+
+	namedUser := NamedTabUser{Name1: "tab1", Name2: "tab2"}
+	DB.Create(&namedUser)
+
+	for _, query := range []string{
+		"name1 = @name\tOR name2 = @name",
+		"name1 = @name\t\tOR name2 = @name\t",
+		"name1 = @name\t\nOR name2 = @name",
+	} {
+		var result NamedTabUser
+		if err := DB.Where(query, sql.Named("name", "tab2")).First(&result).Error; err != nil {
+			t.Errorf("query %q failed: %v", query, err)
+			continue
+		}
+		AssertEqual(t, result, namedUser)
+	}
+}
