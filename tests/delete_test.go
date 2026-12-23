@@ -58,6 +58,40 @@ func TestDelete(t *testing.T) {
 	}
 }
 
+func TestDeleteWithMap(t *testing.T) {
+	users := []User{*GetUser("delete_map", Config{}), *GetUser("delete_map", Config{}), *GetUser("delete_map", Config{})}
+	if err := DB.Create(&users).Error; err != nil {
+		t.Fatalf("errors happened when create: %v", err)
+	}
+
+	countUsers := func() (count int64) {
+		if err := DB.Model(&User{}).Where("name = ?", "delete_map").Count(&count).Error; err != nil {
+			t.Fatalf("errors happened when count: %v", err)
+		}
+		return count
+	}
+
+	for idx, value := range []map[string]interface{}{{"id": users[0].ID}, {"ID": users[1].ID}} {
+		if res := DB.Model(&User{}).Delete(&value); res.Error != nil || res.RowsAffected != 1 {
+			t.Errorf("errors happened when delete with %v: %v, affected: %v", value, res.Error, res.RowsAffected)
+		}
+		if count := countUsers(); count != int64(len(users)-idx-1) {
+			t.Errorf("unexpected users count after delete with %v: %v", value, count)
+		}
+	}
+
+	value := map[string]interface{}{"name": "delete_map"}
+	if err := DB.Model(&User{}).Delete(&value).Error; !errors.Is(err, ormy.ErrMissingWhereClause) {
+		t.Errorf("should returns missing where clause error, but got %v", err)
+	}
+	if err := DB.Unscoped().Model(&User{}).Delete(&value).Error; !errors.Is(err, ormy.ErrMissingWhereClause) {
+		t.Errorf("should returns missing where clause error, but got %v", err)
+	}
+	if count := countUsers(); count != 1 {
+		t.Errorf("a map without the primary key should not delete anything, users left: %v", count)
+	}
+}
+
 func TestDeleteWithTable(t *testing.T) {
 	type UserWithDelete struct {
 		ormy.Model

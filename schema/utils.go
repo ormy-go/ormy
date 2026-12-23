@@ -123,10 +123,23 @@ func GetIdentityFieldValuesMap(ctx context.Context, reflectValue reflect.Value, 
 		results = [][]interface{}{make([]interface{}, len(fields))}
 		for idx, field := range fields {
 			mapValue := reflectValue.MapIndex(reflect.ValueOf(field.DBName))
-			if mapValue.IsZero() {
-				mapValue = reflectValue.MapIndex(reflect.ValueOf(field.Name))
+			if !mapValue.IsValid() || mapValue.IsZero() {
+				if byName := reflectValue.MapIndex(reflect.ValueOf(field.Name)); byName.IsValid() {
+					mapValue = byName
+				}
 			}
-			results[0][idx] = mapValue.Interface()
+
+			if mapValue.IsValid() {
+				results[0][idx] = mapValue.Interface()
+				notZero = true
+			} else {
+				// like an unset field of a struct
+				results[0][idx] = reflect.Zero(field.FieldType).Interface()
+			}
+		}
+
+		if !notZero {
+			return nil, nil
 		}
 
 		dataResults[utils.ToStringKey(results[0]...)] = []reflect.Value{reflectValue}
