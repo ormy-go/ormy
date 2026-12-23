@@ -39,6 +39,12 @@ func (db *DB) CreateInBatches(value interface{}, batchSize int) (tx *DB) {
 		// the reflection length judgment of the optimized value
 		reflectLen := reflectValue.Len()
 
+		// a batch of an array is a slice of it
+		batchType := reflectValue.Type()
+		if reflectValue.Kind() == reflect.Array {
+			batchType = reflect.SliceOf(batchType.Elem())
+		}
+
 		callFc := func(tx *DB) error {
 			for i := 0; i < reflectLen; i += batchSize {
 				ends := i + batchSize
@@ -47,7 +53,7 @@ func (db *DB) CreateInBatches(value interface{}, batchSize int) (tx *DB) {
 				}
 
 				subtx := tx.getInstance()
-				batchSlice := reflect.New(reflectValue.Type())
+				batchSlice := reflect.New(batchType)
 				batchSlice.Elem().Set(reflectValue.Slice(i, ends))
 				subtx.Statement.Dest = batchSlice.Interface()
 

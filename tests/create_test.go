@@ -88,6 +88,46 @@ func TestCreateInBatches(t *testing.T) {
 	}
 }
 
+func TestCreateInBatchesFromArray(t *testing.T) {
+	users := [5]User{
+		*GetUser("create_in_batches_array_1", Config{Account: true, Pets: 1}),
+		*GetUser("create_in_batches_array_2", Config{Company: true}),
+		*GetUser("create_in_batches_array_3", Config{}),
+		*GetUser("create_in_batches_array_4", Config{Languages: 2}),
+		*GetUser("create_in_batches_array_5", Config{Manager: true}),
+	}
+
+	result := DB.CreateInBatches(&users, 2)
+	if result.Error != nil {
+		t.Fatalf("errors happened when create: %v", result.Error)
+	}
+	if result.RowsAffected != int64(len(users)) {
+		t.Errorf("affected rows should be %v, but got %v", len(users), result.RowsAffected)
+	}
+
+	for _, user := range users {
+		if user.ID == 0 {
+			t.Fatalf("failed to fill user's ID, got %v", user.ID)
+		}
+
+		var newUser User
+		if err := DB.Where("id = ?", user.ID).Preload(clause.Associations).First(&newUser).Error; err != nil {
+			t.Fatalf("errors happened when query: %v", err)
+		}
+		CheckUser(t, newUser, user)
+	}
+
+	pointers := [3]*User{GetUser("create_in_batches_array_6", Config{}), GetUser("create_in_batches_array_7", Config{}), GetUser("create_in_batches_array_8", Config{})}
+	if result := DB.Session(&ormy.Session{CreateBatchSize: 2}).Create(&pointers); result.Error != nil || result.RowsAffected != int64(len(pointers)) {
+		t.Fatalf("failed to create with the default batch size, got error: %v, affected rows: %v", result.Error, result.RowsAffected)
+	}
+	for _, user := range pointers {
+		if user.ID == 0 {
+			t.Errorf("failed to fill the ID of %v", user.Name)
+		}
+	}
+}
+
 func TestCreateInBatchesWithDefaultSize(t *testing.T) {
 	users := []User{
 		*GetUser("create_with_default_batch_size_1", Config{Account: true, Pets: 2, Toys: 3, Company: true, Manager: true, Team: 0, Languages: 1, Friends: 1}),
