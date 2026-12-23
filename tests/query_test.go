@@ -1159,6 +1159,27 @@ func TestLimit(t *testing.T) {
 	}
 }
 
+func TestLimitZeroAfterLimit(t *testing.T) {
+	if DB.Name() == "sqlserver" {
+		t.Skip("SQL Server rejects FETCH NEXT 0 ROWS")
+	}
+
+	users := []User{
+		{Name: "LimitZeroUser1"},
+		{Name: "LimitZeroUser2"},
+		{Name: "LimitZeroUser3"},
+	}
+	DB.Create(&users)
+
+	var found []User
+	if err := DB.Where("name LIKE ?", "LimitZeroUser%").Limit(10).Limit(0).Find(&found).Error; err != nil {
+		t.Fatalf("errors happened when querying with Limit(0): %v", err)
+	}
+	if len(found) != 0 {
+		t.Errorf("Limit(0) after Limit(10) should return no rows, got %v", len(found))
+	}
+}
+
 func TestOffset(t *testing.T) {
 	for i := 0; i < 20; i++ {
 		DB.Save(&User{Name: fmt.Sprintf("OffsetUser%v", i)})
