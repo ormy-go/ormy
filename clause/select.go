@@ -13,7 +13,7 @@ func (s Select) Name() string {
 
 func (s Select) Build(builder Builder) {
 	if s.Distinct {
-		builder.WriteString("DISTINCT ")
+		_, _ = builder.WriteString("DISTINCT ")
 	}
 	if len(s.Columns) > 0 {
 		for idx, column := range s.Columns {
