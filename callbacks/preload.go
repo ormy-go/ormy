@@ -280,8 +280,8 @@ func joinTablePreloadKeys(tx *ormy.DB, rel *schema.Relationship, reflectValue re
 	}
 
 	joinResults := rel.JoinTable.MakeSlice().Elem()
-	column, values := schema.ToQueryValues(clause.CurrentTable, joinForeignKeys, joinForeignValues)
-	if err := tx.Where(clause.IN{Column: column, Values: values}).Find(joinResults.Addr().Interface()).Error; err != nil {
+	condition := preloadCondition(tx, joinForeignKeys, joinForeignValues)
+	if err := tx.Where(condition).Find(joinResults.Addr().Interface()).Error; err != nil {
 		return tx, nil, err
 	}
 
@@ -308,14 +308,34 @@ func fieldsKey(tx *ormy.DB, fields []*schema.Field, record reflect.Value) string
 	return utils.ToStringKey(values...)
 }
 
+// SQL Server cannot use row values in IN. Match each composite key as a unit.
+func preloadCondition(tx *ormy.DB, names []string, keys [][]interface{}) clause.Expression {
+	if len(names) < 2 || tx.Name() != "sqlserver" {
+		column, values := schema.ToQueryValues(clause.CurrentTable, names, keys)
+		return clause.IN{Column: column, Values: values}
+	}
+
+	rows := make([]clause.Expression, len(keys))
+	for i, key := range keys {
+		parts := make([]clause.Expression, len(names))
+		for j, name := range names {
+			parts[j] = clause.Eq{Column: clause.Column{Table: clause.CurrentTable, Name: name}, Value: key[j]}
+		}
+		rows[i] = clause.And(parts...)
+	}
+	if len(rows) == 1 {
+		return rows[0]
+	}
+	return clause.Or(rows...)
+}
+
 // findPreloaded loads the related records with the given keys into reflectResults.
 func findPreloaded(tx *ormy.DB, keys *preloadKeys, conds []interface{}, reflectResults reflect.Value) (*ormy.DB, error) {
-	column, values := schema.ToQueryValues(clause.CurrentTable, keys.columns, keys.values)
-	if len(values) == 0 {
+	if len(keys.values) == 0 {
 		return tx, nil
 	}
 
-	tx = tx.Model(reflectResults.Addr().Interface()).Where(clause.IN{Column: column, Values: values})
+	tx = tx.Model(reflectResults.Addr().Interface()).Where(preloadCondition(tx, keys.columns, keys.values))
 
 	var inlineConds []interface{}
 	for _, cond := range conds {

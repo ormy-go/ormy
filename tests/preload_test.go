@@ -694,4 +694,15 @@ func TestPreloadCompositeKeyCollision(t *testing.T) {
 				owner.A, owner.B, item.OwnerA, item.OwnerB)
 		}
 	}
+
+	// A filter must apply to every key, including the first arm of SQL Server's OR.
+	var filtered []CompositeOwner
+	if err := DB.Preload("Items", "1 = 0").Find(&filtered).Error; err != nil {
+		t.Fatal(err)
+	}
+	for _, owner := range filtered {
+		if len(owner.Items) != 0 {
+			t.Errorf("owner (%q, %q) got items excluded by the filter", owner.A, owner.B)
+		}
+	}
 }
