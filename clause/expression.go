@@ -178,7 +178,7 @@ func processValue(builder Builder, value interface{}) {
 	}
 
 	rv := reflect.ValueOf(value)
-	if rv.Kind() == reflect.Ptr && rv.Elem().Kind() == reflect.Slice &&
+	if rv.Kind() == reflect.Pointer && rv.Elem().Kind() == reflect.Slice &&
 		rv.Elem().Type().Elem() != reflect.TypeOf(byte(0)) {
 		rv = rv.Elem()
 	}
