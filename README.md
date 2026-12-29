@@ -40,7 +40,7 @@ gofmt -w .
 go mod tidy
 ```
 
-On Linux, drop the `''` after `-i`. Run your tests before you deploy: a few fixes change behavior that code might rely on.
+On Linux, drop the `''` after `-i`. Before deploying, review the [behavior changes by version](MIGRATING.md) and run your tests.
 
 gorm's plugins import gorm.io/gorm themselves, so they need an ormy version. These have one: [dbresolver](https://github.com/ormy-go/dbresolver), [soft_delete](https://github.com/ormy-go/soft_delete), [gen](https://github.com/ormy-go/gen), [datatypes](https://github.com/ormy-go/datatypes) and [hints](https://github.com/ormy-go/hints). Run gen again after you move, so that the generated code imports ormy. If your code uses another plugin, stay on gorm for now or [open an issue](https://github.com/ormy-go/ormy/issues).
 
