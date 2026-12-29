@@ -103,6 +103,27 @@ func ToStringKey(values ...interface{}) string {
 			results[idx] = string(v)
 		case uint:
 			results[idx] = strconv.FormatUint(uint64(v), 10)
+		// The other integer types skip reflection and fmt.Sprint. A zero value
+		// stays "nil", as the reflection path below makes it, so keys keep
+		// matching keys built from other types (such as a nil pointer).
+		case int:
+			results[idx] = formatIntKey(int64(v))
+		case int8:
+			results[idx] = formatIntKey(int64(v))
+		case int16:
+			results[idx] = formatIntKey(int64(v))
+		case int32:
+			results[idx] = formatIntKey(int64(v))
+		case int64:
+			results[idx] = formatIntKey(v)
+		case uint8:
+			results[idx] = formatUintKey(uint64(v))
+		case uint16:
+			results[idx] = formatUintKey(uint64(v))
+		case uint32:
+			results[idx] = formatUintKey(uint64(v))
+		case uint64:
+			results[idx] = formatUintKey(v)
 		default:
 			results[idx] = "nil"
 			vv := reflect.ValueOf(v)
@@ -117,6 +138,23 @@ func ToStringKey(values ...interface{}) string {
 	}
 
 	return joinCompositeKey(results)
+}
+
+// formatIntKey formats a signed integer for ToStringKey: "nil" for zero, as
+// for any other zero value, and the decimal number otherwise.
+func formatIntKey(v int64) string {
+	if v == 0 {
+		return "nil"
+	}
+	return strconv.FormatInt(v, 10)
+}
+
+// formatUintKey is formatIntKey for unsigned integers.
+func formatUintKey(v uint64) string {
+	if v == 0 {
+		return "nil"
+	}
+	return strconv.FormatUint(v, 10)
 }
 
 // joinCompositeKey escapes backslashes and underscores to preserve

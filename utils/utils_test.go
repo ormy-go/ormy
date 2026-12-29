@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"math"
 	"path/filepath"
+	"reflect"
 	"runtime"
 	"strings"
 	"testing"
@@ -152,6 +153,80 @@ func BenchmarkToStringKeyComposite(b *testing.B) {
 
 			for b.Loop() {
 				ToStringKey(tc.values...)
+			}
+		})
+	}
+}
+
+// reflectStringKey is how ToStringKey formatted every integer type except uint
+// before the fast paths. They must give the same key.
+func reflectStringKey(value any) string {
+	vv := reflect.ValueOf(value)
+	if vv.IsValid() && !vv.IsZero() {
+		return fmt.Sprint(reflect.Indirect(vv).Interface())
+	}
+	return "nil"
+}
+
+func TestToStringKeyIntegers(t *testing.T) {
+	values := []any{
+		int(0), int(-1), int(42), int(math.MinInt), int(math.MaxInt),
+		int8(0), int8(-7), int8(math.MinInt8), int8(math.MaxInt8),
+		int16(0), int16(-300), int16(math.MinInt16), int16(math.MaxInt16),
+		int32(0), int32(-70000), int32(math.MinInt32), int32(math.MaxInt32),
+		int64(0), int64(-1), int64(123456789012), int64(math.MinInt64), int64(math.MaxInt64),
+		uint8(0), uint8(1), uint8(math.MaxUint8),
+		uint16(0), uint16(500), uint16(math.MaxUint16),
+		uint32(0), uint32(70000), uint32(math.MaxUint32),
+		uint64(0), uint64(1), uint64(math.MaxUint64),
+	}
+	for _, v := range values {
+		want := reflectStringKey(v)
+		if got := ToStringKey(v); got != want {
+			t.Errorf("%T(%v): expected %q, got %q", v, v, want, got)
+		}
+	}
+
+	// Spot checks of the expected text, including zero.
+	cases := []struct {
+		value any
+		key   string
+	}{
+		{int64(0), "nil"},
+		{uint64(0), "nil"},
+		{int8(-128), "-128"},
+		{int64(math.MinInt64), "-9223372036854775808"},
+		{uint64(math.MaxUint64), "18446744073709551615"},
+		{uint(0), "0"}, // unchanged: the uint fast path always gave "0"
+		{sql.NullInt64{Int64: 7, Valid: true}, "7"},
+		{[]any{int64(1), uint32(2)}, "[1 2]"},
+	}
+	for _, c := range cases {
+		if got := ToStringKey(c.value); got != c.key {
+			t.Errorf("%T(%v): expected %q, got %q", c.value, c.value, c.key, got)
+		}
+	}
+	if got := ToStringKey(int64(1), uint16(2)); got != "1_2" {
+		t.Errorf("composite: expected %q, got %q", "1_2", got)
+	}
+}
+
+func BenchmarkToStringKeyIntegers(b *testing.B) {
+	cases := []struct {
+		name  string
+		value any
+	}{
+		{"uint", uint(123456)},
+		{"int", int(123456)},
+		{"int32", int32(123456)},
+		{"int64", int64(123456)},
+		{"uint64", uint64(123456)},
+	}
+	for _, tc := range cases {
+		b.Run(tc.name, func(b *testing.B) {
+			b.ReportAllocs()
+			for b.Loop() {
+				ToStringKey(tc.value)
 			}
 		})
 	}
