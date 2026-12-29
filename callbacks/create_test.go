@@ -73,6 +73,53 @@ func TestConvertToCreateValues_DestType_Slice(t *testing.T) {
 	}
 }
 
+// Rows share one backing array: a default column appended afterwards must not
+// overwrite the next row, and a tracked time is the statement's time in both the
+// row and the struct.
+func TestConvertToCreateValues_RowsKeepTheirOwnCells(t *testing.T) {
+	type user struct {
+		ID        int `gorm:"primaryKey"`
+		Name      string
+		CreatedAt time.Time
+	}
+
+	s, err := schema.Parse(&user{}, schemaCache, schema.NamingStrategy{})
+	if err != nil {
+		t.Fatalf("parse schema error: %v", err)
+	}
+	now := time.Date(2026, 12, 29, 12, 0, 0, 0, time.UTC)
+	earlier := now.Add(-time.Hour)
+	dest := []user{{ID: 1, Name: "a"}, {ID: 2, Name: "b"}, {ID: 3, Name: "c", CreatedAt: earlier}}
+	stmt := &ormy.Statement{
+		DB: &ormy.DB{
+			Config: &ormy.Config{NowFunc: func() time.Time { return now }},
+			Statement: &ormy.Statement{
+				Settings: sync.Map{},
+				Schema:   s,
+			},
+		},
+		ReflectValue: reflect.ValueOf(dest),
+		Dest:         dest,
+	}
+	stmt.Schema = s
+
+	values := ConvertToCreateValues(stmt)
+	expected := clause.Values{
+		Columns: []clause.Column{{Name: "name"}, {Name: "created_at"}, {Name: "id"}},
+		Values: [][]interface{}{
+			{"a", now, 1},
+			{"b", now, 2},
+			{"c", earlier, 3},
+		},
+	}
+	if !reflect.DeepEqual(expected, values) {
+		t.Errorf("expected: %v got %v", expected, values)
+	}
+	if !dest[0].CreatedAt.Equal(now) || !dest[2].CreatedAt.Equal(earlier) {
+		t.Errorf("created_at in the structs: %v, %v", dest[0].CreatedAt, dest[2].CreatedAt)
+	}
+}
+
 type lastInsertIDPool struct {
 	id int64
 }

@@ -3,7 +3,9 @@ package tests_test
 import (
 	"fmt"
 	"testing"
+	"time"
 
+	"github.com/ormy-go/ormy"
 	. "github.com/ormy-go/ormy/utils/tests"
 )
 
@@ -80,5 +82,34 @@ func BenchmarkDelete(b *testing.B) {
 		user.ID = 0
 		DB.Create(&user)
 		DB.Delete(&user)
+	}
+}
+
+// benchCreateRow is a five-column model for BenchmarkCreateInBatchesDryRun.
+type benchCreateRow struct {
+	ID        uint
+	Name      string
+	Age       int
+	Email     string
+	CreatedAt time.Time
+}
+
+// BenchmarkCreateInBatchesDryRun measures building the INSERT for 100 rows,
+// without the round trip to the database.
+func BenchmarkCreateInBatchesDryRun(b *testing.B) {
+	rows := make([]benchCreateRow, 100)
+	for i := range rows {
+		rows[i] = benchCreateRow{Name: fmt.Sprintf("user%d", i), Age: 20 + i, Email: fmt.Sprintf("user%d@example.com", i)}
+	}
+	db := DB.Session(&ormy.Session{DryRun: true})
+	b.ReportAllocs()
+	for b.Loop() {
+		for i := range rows {
+			rows[i].ID = 0
+			rows[i].CreatedAt = time.Time{}
+		}
+		if err := db.Create(&rows).Error; err != nil {
+			b.Fatal(err)
+		}
 	}
 }

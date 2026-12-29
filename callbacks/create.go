@@ -356,8 +356,10 @@ func ConvertToCreateValues(stmt *ormy.Statement) (values clause.Values) {
 
 // structConverter converts a statement's structs to the rows of an INSERT.
 type structConverter struct {
-	stmt            *ormy.Statement
-	curTime         time.Time
+	stmt    *ormy.Statement
+	curTime time.Time
+	// curTimeValue is curTime in an interface, boxed once for all rows.
+	curTimeValue    interface{}
 	selectColumns   map[string]bool
 	restricted      bool
 	updateTrackTime bool
@@ -365,7 +367,7 @@ type structConverter struct {
 
 // convertStructsToValues returns false if the statement's slice can't be inserted.
 func convertStructsToValues(stmt *ormy.Statement, curTime time.Time) (values clause.Values, ok bool) {
-	c := structConverter{stmt: stmt, curTime: curTime}
+	c := structConverter{stmt: stmt, curTime: curTime, curTimeValue: curTime}
 	c.selectColumns, c.restricted = stmt.SelectAndOmitColumns(true, false)
 	_, c.updateTrackTime = stmt.Get("gorm:update_track_time")
 	stmt.Settings.Delete("gorm:update_track_time")
@@ -412,6 +414,11 @@ func (c structConverter) addSlice(values *clause.Values) bool {
 	stmt.SQL.Grow(rValLen * 18)
 	stmt.Vars = make([]interface{}, 0, rValLen*len(values.Columns))
 	values.Values = make([][]interface{}, rValLen)
+	// One backing array for the cells of all rows. Each row's capacity ends at its
+	// own cells, so a column appended later copies that row instead of overwriting
+	// the next one.
+	columns := len(values.Columns)
+	cells := make([]interface{}, rValLen*columns)
 
 	defaultValueFieldsHavingValue := map[*schema.Field][]interface{}{}
 	for i := 0; i < rValLen; i++ {
@@ -421,7 +428,7 @@ func (c structConverter) addSlice(values *clause.Values) bool {
 			return false
 		}
 
-		values.Values[i] = c.row(values.Columns, rv)
+		values.Values[i] = c.row(values.Columns, rv, cells[i*columns:(i+1)*columns:(i+1)*columns])
 
 		for _, field := range stmt.Schema.FieldsWithDefaultDBValue {
 			if !isSelected(c.selectColumns, c.restricted, field.DBName) {
@@ -460,7 +467,7 @@ func (c structConverter) addDefaultDBValues(values *clause.Values, having map[*s
 
 func (c structConverter) addStruct(values *clause.Values) {
 	stmt := c.stmt
-	values.Values = [][]interface{}{c.row(values.Columns, stmt.ReflectValue)}
+	values.Values = [][]interface{}{c.row(values.Columns, stmt.ReflectValue, make([]interface{}, len(values.Columns)))}
 
 	for _, field := range stmt.Schema.FieldsWithDefaultDBValue {
 		if v, ok := c.selectColumns[field.DBName]; (ok && v) || (!ok && !c.restricted) && field.DefaultValueInterface == nil {
@@ -472,9 +479,9 @@ func (c structConverter) addStruct(values *clause.Values) {
 	}
 }
 
-// row returns rv's values for columns, after setting defaults and tracked times in rv.
-func (c structConverter) row(columns []clause.Column, rv reflect.Value) []interface{} {
-	row := make([]interface{}, len(columns))
+// row fills row with rv's values for columns, after setting defaults and tracked
+// times in rv, and returns it. row has one cell per column.
+func (c structConverter) row(columns []clause.Column, rv reflect.Value, row []interface{}) []interface{} {
 	for idx, column := range columns {
 		field := c.stmt.Schema.FieldsByDBName[column.Name]
 		value, isZero := field.ValueOf(c.stmt.Context, rv)
@@ -483,8 +490,13 @@ func (c structConverter) row(columns []clause.Column, rv reflect.Value) []interf
 			value = field.DefaultValueInterface
 			c.stmt.AddError(field.Set(c.stmt.Context, rv, value))
 		} else if c.setsCurrentTime(field, isZero) {
-			c.stmt.AddError(field.Set(c.stmt.Context, rv, c.curTime))
-			value, _ = field.ValueOf(c.stmt.Context, rv)
+			c.stmt.AddError(field.Set(c.stmt.Context, rv, c.curTimeValue))
+			if field.FieldType == schema.TimeReflectType && field.Serializer == nil {
+				// A time.Time field now holds curTime itself: reuse its box.
+				value = c.curTimeValue
+			} else {
+				value, _ = field.ValueOf(c.stmt.Context, rv)
+			}
 		}
 		row[idx] = value
 	}
