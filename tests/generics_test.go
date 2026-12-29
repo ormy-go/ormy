@@ -189,6 +189,38 @@ func TestGenericsExecAndUpdate(t *testing.T) {
 	}
 }
 
+func TestGenericsUpdatesMap(t *testing.T) {
+	ctx := context.Background()
+	users := []User{
+		{Name: "GenericsUpdatesMapTarget", Age: 21, Active: true},
+		{Name: "GenericsUpdatesMapOther", Age: 25, Active: true},
+	}
+	if err := DB.Create(&users).Error; err != nil {
+		t.Fatal(err)
+	}
+	rows, err := ormy.G[User](DB).Where("id = ?", users[0].ID).UpdatesMap(ctx, map[string]any{"age": 0, "active": false, "name": ""})
+	if err != nil || rows != 1 {
+		t.Fatalf("UpdatesMap returned rows=%d, err=%v", rows, err)
+	}
+	updated, err := ormy.G[User](DB).Where("id = ?", users[0].ID).First(ctx)
+	if err != nil || updated.Age != 0 || updated.Active || updated.Name != "" || updated.ID != users[0].ID {
+		t.Fatalf("zero values were not saved: %+v, err=%v", updated, err)
+	}
+	other, err := ormy.G[User](DB).Where("id = ?", users[1].ID).First(ctx)
+	if err != nil || other.Age != 25 || !other.Active || other.Name != users[1].Name {
+		t.Fatalf("another row changed: %+v, err=%v", other, err)
+	}
+	// The create/start interface and a selected column both keep their usual semantics.
+	rows, err = ormy.G[User](DB, clause.Where{Exprs: []clause.Expression{clause.Eq{Column: "id", Value: users[1].ID}}}).Select("age").UpdatesMap(ctx, map[string]any{"age": 0, "name": ""})
+	if err != nil || rows != 1 {
+		t.Fatalf("selected UpdatesMap returned rows=%d, err=%v", rows, err)
+	}
+	other, err = ormy.G[User](DB).Where("id = ?", users[1].ID).First(ctx)
+	if err != nil || other.Age != 0 || !other.Active || other.Name != users[1].Name {
+		t.Fatalf("Select did not preserve unselected fields: %+v, err=%v", other, err)
+	}
+}
+
 func TestGenericsRow(t *testing.T) {
 	ctx := context.Background()
 
